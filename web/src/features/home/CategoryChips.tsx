@@ -60,7 +60,7 @@ export function CategoryChips({ categories, chosen, onChoose }: CategoryChipsPro
             );
           })}
           <li>
-            <Link to="/categorie" className={`${styles.chip} ${styles.all}`}>
+            <Link to="/libreria" className={`${styles.chip} ${styles.all}`}>
               Tutte le categorie
               <Icon name="chevronRight" size={16} />
             </Link>

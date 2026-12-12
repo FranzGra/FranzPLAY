@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import type { Audience, Video } from "../../api/videos";
+import type { Audience, Video, VideoCollection } from "../../api/videos";
 import { VideoPage } from "../../app/lazyPages";
 import { Byline } from "../../components/Byline";
 import { Icon, type IconName } from "../../components/Icon";
@@ -26,7 +26,18 @@ type VideoCardProps = {
   // player. state goes with it.
   to?: string;
   state?: unknown;
+  // place says, instead of the category, the course or set the video is
+  // in, like "Lezione 2 di 8 · Docker" (the Home, decision 0028).
+  place?: Place;
 };
+
+// Place is how a Home row names the lesson of a course (decision 0028).
+// "discover": the rows where a course shows up only while not started
+// (Ultimi arrivati, Tutti i video, Potrebbe piacerti), so its first lesson
+// says "Prima lezione". "progress": every other row (Continua a guardare,
+// Corsi in corso, salvati, mi piace), where the course may be started, so
+// a lesson always says its number, "Lezione 1 di 8".
+export type Place = "discover" | "progress";
 
 // VideoCard is a video in a grid: cover with its duration, title, whose it
 // is (its uploader, or the site for a video from a folder), and category with how long ago it arrived and how many people like it. On
@@ -41,9 +52,14 @@ export function VideoCard({
   note,
   to: elsewhere,
   state,
+  place,
 }: VideoCardProps) {
   const { playing, handlers, coverRef } = useClipPreview(video.clip, layout === "grid");
-  const details = [video.category, formatAge(video.addedAt, now)].filter(Boolean).join(" · ");
+  const where = place ? video.collection : null;
+  // A video in a course or set left its category: the place says where it is.
+  const details = [where ? "" : video.category, formatAge(video.addedAt, now)]
+    .filter(Boolean)
+    .join(" · ");
   const watched =
     position !== undefined && video.duration ? Math.min(1, position / video.duration) : null;
   const navigate = useNavigate();
@@ -103,6 +119,12 @@ export function VideoCard({
       </div>
       <div className={styles.text}>
         <h3 className={styles.title}>{video.title}</h3>
+        {where && (
+          <p className={styles.place} data-kind={where.kind}>
+            <Icon name={where.kind} size={14} />
+            <span className={styles.placeText}>{placeText(where, place === "discover")}</span>
+          </p>
+        )}
         {/* Plain text: the whole card is already a link to the video. */}
         <p className={styles.owner}>
           <Byline owner={video.owner} size={22} nameClass={styles.ownerName} />
@@ -123,6 +145,16 @@ export function VideoCard({
       </div>
     </Link>
   );
+}
+
+// placeText says where a video is: "Set · Estate", "Lezione 3 di 8 ·
+// Docker"; with discover, "Prima lezione · Docker" for the lesson that
+// starts a course not started yet.
+export function placeText(c: VideoCollection, discover = false): string {
+  if (c.kind === "set") return `Set · ${c.name}`;
+  if (!c.lesson) return `Corso · ${c.name}`;
+  if (discover && c.lesson.number === 1) return `Prima lezione · ${c.name}`;
+  return `Lezione ${c.lesson.number} di ${c.lesson.total} · ${c.name}`;
 }
 
 // audienceIcon is the little picture next to who sees one of my videos.

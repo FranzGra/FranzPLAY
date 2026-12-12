@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+
+	"github.com/FranzGra/FranzPLAY/internal/catalog"
 )
 
 // store reads what the rules need. It never writes.
@@ -53,7 +55,18 @@ func (s store) videos(ctx context.Context) ([]Video, error) {
 // readVideos reads every visible video. Only the few columns the rules
 // use are read: even ten thousand videos take little memory.
 func (s store) readVideos(ctx context.Context) (_ []Video, err error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, shown_title, category, added_at FROM videos WHERE visible`)
+	// A video is in at most one course or set: the join adds no rows. The
+	// first lesson is the first visible one, in the order of the course.
+	rows, err := s.db.QueryContext(ctx, `SELECT v.id, v.shown_title, v.category, v.added_at,
+		COALESCE(c.kind = 'course', 0), COALESCE(c.id, 0),
+		COALESCE(c.kind = 'course' AND v.id = (SELECT i.video_id FROM collection_items i
+			JOIN videos w ON w.id = i.video_id AND w.visible
+			LEFT JOIN collection_sections s ON s.id = i.section_id
+			WHERE i.collection_id = c.id ORDER BY `+catalog.ItemOrder+` LIMIT 1), 0)
+		FROM videos v
+		LEFT JOIN collection_items i ON i.video_id = v.id
+		LEFT JOIN collections c ON c.id = i.collection_id
+		WHERE v.visible`)
 	if err != nil {
 		return nil, fmt.Errorf("read videos: %w", err)
 	}
@@ -61,7 +74,7 @@ func (s store) readVideos(ctx context.Context) (_ []Video, err error) {
 	var out []Video
 	for rows.Next() {
 		var v Video
-		if err := rows.Scan(&v.ID, &v.Title, &v.Category, &v.AddedAt); err != nil {
+		if err := rows.Scan(&v.ID, &v.Title, &v.Category, &v.AddedAt, &v.InCourse, &v.Collection, &v.FirstLesson); err != nil {
 			return nil, fmt.Errorf("read videos: %w", err)
 		}
 		v.Title = strings.ToLower(v.Title)
@@ -109,7 +122,7 @@ func (s store) finished(ctx context.Context, userID int64) (map[int64]bool, erro
 
 // taste returns what userID watched and liked.
 func (s store) taste(ctx context.Context, userID int64) (_ Taste, err error) {
-	t := Taste{Categories: map[string]int{}, Known: map[int64]bool{}}
+	t := Taste{Categories: map[string]int{}, Known: map[int64]bool{}, Watched: map[int64]bool{}}
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT x.video_id, v.category, x.points FROM (
 			SELECT video_id, 1 AS points FROM watch_progress WHERE user_id = ?
@@ -127,6 +140,9 @@ func (s store) taste(ctx context.Context, userID int64) (_ Taste, err error) {
 			return Taste{}, fmt.Errorf("read taste: %w", err)
 		}
 		t.Known[id] = true
+		if points == 1 {
+			t.Watched[id] = true
+		}
 		if category != "" {
 			t.Categories[category] += points
 		}

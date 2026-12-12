@@ -21,6 +21,7 @@ import (
 	"github.com/FranzGra/FranzPLAY/internal/bergamot"
 	"github.com/FranzGra/FranzPLAY/internal/catalog"
 	"github.com/FranzGra/FranzPLAY/internal/channels"
+	"github.com/FranzGra/FranzPLAY/internal/collections"
 	"github.com/FranzGra/FranzPLAY/internal/comments"
 	"github.com/FranzGra/FranzPLAY/internal/config"
 	"github.com/FranzGra/FranzPLAY/internal/content"
@@ -282,6 +283,9 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) (err
 		content.AfterScan(ctx, db, root, moved, replaced, logger)
 	})
 	scanner.OnScanning(func(bool) { hub.Publish(events.Scan) })
+	scanner.FollowFolders(func(ctx context.Context, now time.Time) (bool, error) {
+		return collections.SyncFolders(ctx, db, now)
+	})
 	if categoryPictures != nil {
 		scanner.OnCategoryPictures(func(ctx context.Context) {
 			n, err := categoryPictures.Make(ctx)
@@ -336,6 +340,7 @@ func run(ctx context.Context, getenv func(string) string, logOut io.Writer) (err
 		home.Routes(db, logger),
 		comments.Routes(db, catalog.NewLookup(db), logger),
 		playlists.Routes(db, catalog.NewLookup(db), logger),
+		collections.Routes(db, catalog.NewLookup(db), func() { hub.Publish(events.Library) }, logger),
 		channels.Routes(db, playlists.PublicLists(db, catalog.NewLookup(db)), logger),
 		sharing.Routes(db, logger),
 		sharing.PublicRoutes(db, logger),

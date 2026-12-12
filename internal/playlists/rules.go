@@ -34,6 +34,7 @@ var (
 	errFull          = errors.New("the playlist is full: remove a video first")
 	errNotFound      = errors.New("playlist not found")
 	errVideoNotFound = errors.New("video not found")
+	errBadOrder      = errors.New("the order must name videos of the playlist, each once")
 )
 
 // cleanName checks a name typed by a person, once, on the way in: it

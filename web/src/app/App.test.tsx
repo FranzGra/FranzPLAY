@@ -9,13 +9,13 @@ describe("navigation", () => {
     expect(await screen.findByRole("heading", { name: "Ancora nessun video" })).toBeInTheDocument();
   });
 
-  it("has four tabs on the phone bar: Home, Categorie, Playlist, Profilo", async () => {
+  it("has four tabs on the phone bar: Home, Libreria, Playlist, Profilo", async () => {
     renderApp("/");
     const tabbar = await screen.findByRole("navigation", { name: "Menu del telefono" });
     const labels = within(tabbar)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(labels).toEqual(["Home", "Categorie", "Playlist", "Profilo"]);
+    expect(labels).toEqual(["Home", "Libreria", "Playlist", "Profilo"]);
   });
 
   it("marks the current page in the menus", async () => {
@@ -39,6 +39,11 @@ describe("navigation", () => {
     ["/cerca", 0],
     ["/categorie", 1],
     ["/categorie/Vacanze", 1],
+    ["/libreria", 1],
+    ["/libreria/corsi", 1],
+    ["/libreria/categorie/Vacanze", 1],
+    ["/corso/3", 1],
+    ["/set/5", 1],
     ["/playlist", 2],
     ["/playlist/4", 2],
     ["/mi-piace", 2],
@@ -63,7 +68,7 @@ describe("navigation", () => {
       "Cronologia",
       "Mi piace",
       "Condivisi con te",
-      "Categorie",
+      "Libreria",
       "Il mio canale",
       "Tutte le playlist",
       "Amministrazione", // the test account is the administrator

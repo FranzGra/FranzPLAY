@@ -1,9 +1,11 @@
-/* A panel on the right, as wide as the side menu on the left. On a wide
-   computer it stands under the top bar beside the Home, which narrows to
-   make room for it (Layout.module.css, data-side-panel). On a smaller
-   screen it lies over the Home, the whole height, on a dark veil.
-   It slides in from the right and back out; whoever asked for less
-   motion sees it appear and go at once. */
+/* Personalizza: a panel that slides in from the right (--home-panel-width,
+   global.css). On a wide computer it stands under the top bar beside the
+   Home, which narrows to make room for it (Layout.module.css,
+   data-side-panel). On a smaller screen it lies over the Home, the whole
+   height, on a light veil that keeps the Home in sight; on a phone it
+   takes the whole screen. It slides in with a soft deceleration and out
+   a little faster; whoever asked for less motion sees it appear and go
+   at once. */
 .panel {
   --panel-in: var(--duration-slow) var(--ease-out);
   --panel-out: var(--duration-normal) var(--ease-in-out);
@@ -11,15 +13,16 @@
   top: calc(var(--header-height) + env(safe-area-inset-top));
   right: 0;
   bottom: 0;
-  z-index: 9;
+  z-index: 11;
   display: flex;
   flex-direction: column;
-  width: var(--sidebar-width);
+  width: var(--home-panel-width);
   padding-right: env(safe-area-inset-right);
   border-left: 1px solid var(--color-border);
   background: var(--glass-bg-bar);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+  box-shadow: -24px 0 64px rgb(0 0 0 / 0.35);
   outline: none;
   translate: 0 0;
   opacity: 1;
@@ -55,7 +58,7 @@
   .panel {
     top: 0;
     z-index: 40;
-    width: min(320px, 100vw - 48px);
+    width: min(var(--home-panel-width), 100vw - 40px);
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     border-left: var(--glass-border);
@@ -67,7 +70,7 @@
     inset: 0;
     z-index: 39;
     display: block;
-    background: rgb(0 0 0 / 0.55);
+    background: rgb(0 0 0 / 0.32);
     opacity: 1;
     transition:
       opacity var(--duration-normal) ease,
@@ -83,6 +86,15 @@
     .backdrop:not([hidden]) {
       opacity: 0;
     }
+  }
+}
+
+/* On a phone the panel is the whole screen. */
+@media (max-width: 599px) {
+  .panel {
+    width: 100vw;
+    border-left: 0;
+    padding-left: env(safe-area-inset-left);
   }
 }
 
@@ -338,4 +350,155 @@
 .reset:hover {
   color: var(--color-text);
   background: rgb(255 255 255 / 0.06);
+}
+
+.reset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+h3.label {
+  margin: 0;
+}
+
+.count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sections, one card each, with the handle on the left. */
+.rows {
+  gap: 6px;
+}
+
+.rows > li {
+  padding: 6px 10px 6px 4px;
+  border: 1px solid var(--color-border);
+  background: rgb(255 255 255 / 0.03);
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+.rows > li:hover {
+  border-color: rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.05);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.sectionName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sectionIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgb(var(--color-accent-rgb) / 0.14);
+  color: var(--color-accent-light);
+  transition:
+    background-color var(--duration-normal),
+    color var(--duration-normal);
+}
+
+.sectionTitle {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--duration-normal);
+}
+
+/* A hidden section fades back: it is there, but not in the Home. */
+.section[data-off] .sectionTitle {
+  color: var(--color-text-muted);
+}
+
+.section[data-off] .sectionIcon {
+  background: rgb(255 255 255 / 0.06);
+  color: var(--color-text-muted);
+}
+
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-left: 0;
+}
+
+.switchLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.switchLabel[data-disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* The switch: a tick box drawn as a small pill whose knob slides, like
+   the switches of the settings. */
+.switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 22px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 0.16);
+  cursor: inherit;
+  appearance: none;
+  transition: background-color var(--duration-fast);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  transition: translate var(--duration-normal) var(--ease-spring);
+}
+
+.switch:checked {
+  background: var(--color-accent);
+}
+
+.switch:checked::after {
+  translate: 14px 0;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

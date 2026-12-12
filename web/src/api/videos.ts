@@ -49,7 +49,38 @@ export type Video = {
   author: string; // who published it; "" = not known
   publishedOn: Date | null; // the day it was published; null = not known
   description: string; // only when asking for one video; "" = none
+  // collection is the course or set the video is in, for its card on the
+  // Home (decision 0028); null = in none.
+  collection: VideoCollection | null;
 };
+
+// VideoCollection is the course or set a video is in. lesson is its place
+// among the lessons of a course, as the course page numbers them; null for
+// a set.
+export type VideoCollection = {
+  id: number;
+  kind: "course" | "set";
+  name: string;
+  lesson: { number: number; total: number } | null;
+};
+
+function parseVideoCollection(value: unknown): VideoCollection | null {
+  if (value === null || value === undefined) return null;
+  const c = record(value, "video collection");
+  const id = count(c.id, "video collection id");
+  if (id === 0) throw new Error("video collection id: zero");
+  if (c.kind !== "course" && c.kind !== "set") throw new Error("video collection kind: unknown");
+  if (typeof c.name !== "string" || c.name === "") throw new Error("video collection name: empty");
+  let lesson: VideoCollection["lesson"] = null;
+  if (c.lesson !== null && c.lesson !== undefined) {
+    const l = record(c.lesson, "video lesson");
+    const number = count(l.number, "video lesson number");
+    const total = count(l.total, "video lesson total");
+    if (number === 0 || number > total) throw new Error("video lesson: not a place in the course");
+    lesson = { number, total };
+  }
+  return { id, kind: c.kind, name: c.name, lesson };
+}
 
 // Person is someone on FranzPLAY, as a video names them.
 export type Person = { id: number; name: string };
@@ -230,6 +261,7 @@ export function parseVideo(data: unknown): Video {
     author: v.author,
     publishedOn: parseDay(v.publishedOn),
     description: typeof v.description === "string" ? v.description : "",
+    collection: parseVideoCollection(v.collection),
   };
 }
 
@@ -307,6 +339,10 @@ export type ListOptions = {
   // seed mixes the videos instead of showing the newest first; the same
   // seed gives the same order, so pages follow on without repeats.
   seed?: number;
+  // home asks for the Home's own list (decision 0028): with the videos of
+  // the sets and the first lesson of each course not started. Not with
+  // category, uploader, shared or q.
+  home?: boolean;
   limit?: number;
   offset?: number;
 };
@@ -317,6 +353,7 @@ export async function fetchVideos(options: ListOptions, signal?: AbortSignal): P
   if (options.uploader) params.set("uploader", String(options.uploader));
   if (options.shared) params.set("shared", "1");
   if (options.q) params.set("q", options.q);
+  if (options.home) params.set("home", "1");
   if (options.seed) {
     params.set("order", "random");
     params.set("seed", String(options.seed));

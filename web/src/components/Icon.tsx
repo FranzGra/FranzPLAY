@@ -194,9 +194,42 @@ const paths = {
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
+  // Three dots in a row: more things to do with a row.
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />,
   chevronLeft: <path d="M15 5l-7 7 7 7" />,
   chevronRight: <path d="M9 5l7 7-7 7" />,
   chevronDown: <path d="M6 9l6 6 6-6" />,
+  chevronUp: <path d="M6 15l6-6 6 6" />,
+  // The Libreria: books on a shelf.
+  library: (
+    <>
+      <path d="M5 4v16" />
+      <path d="M9.5 4v16" />
+      <path d="M14 5.5l4.5 14" />
+    </>
+  ),
+  // A course: a graduation cap.
+  course: (
+    <>
+      <path d="M2.5 9.5L12 5l9.5 4.5L12 14z" />
+      <path d="M6.5 11.5V16c1.5 1.5 3.5 2.2 5.5 2.2s4-.7 5.5-2.2v-4.5" />
+      <path d="M21.5 9.5v5" />
+    </>
+  ),
+  // A set: videos stacked one on the other, like a playlist of tiles.
+  set: (
+    <>
+      <rect x="3" y="9.5" width="18" height="11" rx="2.5" />
+      <path d="M5.5 6h13" />
+      <path d="M8 2.5h8" />
+    </>
+  ),
+  // Something to drag: six dots.
+  grip: (
+    <>
+      <path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" strokeWidth="3" />
+    </>
+  ),
   globe: (
     <>
       <circle cx="12" cy="12" r="9" />

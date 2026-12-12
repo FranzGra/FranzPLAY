@@ -16,7 +16,7 @@ export function RecommendedRow({ fold }: { fold?: Fold }) {
     <VideoRow title="Potrebbe piacerti" icon="sparkles" fold={fold}>
       {suggestions.map((s) => (
         <li key={s.video.id}>
-          <VideoCard video={s.video} now={now} note={reasonText(s)} />
+          <VideoCard video={s.video} now={now} note={reasonText(s)} place="discover" />
         </li>
       ))}
     </VideoRow>

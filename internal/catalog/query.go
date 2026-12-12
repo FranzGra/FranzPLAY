@@ -37,6 +37,9 @@ type listQuery struct {
 	words    []string // search: every word must be in the title or the category
 	limit    int
 	offset   int
+	// home is the Home's own list (decision 0028): with the videos of the
+	// sets and the first lesson of each course the person has not started.
+	home bool
 	// shuffle, when not 0, mixes the videos instead of showing the newest
 	// first: the same number gives the same order, so the pages of one
 	// visit follow on without repeats.
@@ -50,7 +53,8 @@ const maxSeed = 1<<53 - 1
 // parseListQuery checks the parameters of GET /api/videos once, here.
 // Accepted: category, uploader (a person's id), shared=1 (only the videos
 // shared with me), q (search), limit (1 to 200), offset (0 or more),
-// order=random with seed (1 to 2^53-1) for a mixed order.
+// order=random with seed (1 to 2^53-1) for a mixed order, home=1 for the
+// Home's own list (not with category, uploader, shared or q).
 func parseListQuery(values url.Values) (listQuery, error) {
 	q := listQuery{category: strings.TrimSpace(values.Get("category")), limit: defaultLimit}
 	search := values.Get("q")
@@ -85,6 +89,16 @@ func parseListQuery(values url.Values) (listQuery, error) {
 			return listQuery{}, fmt.Errorf("%w: offset must be a number from 0", errBadQuery)
 		}
 		q.offset = n
+	}
+	switch values.Get("home") {
+	case "":
+	case "1":
+		if q.category != "" || q.uploader != 0 || q.shared || len(q.words) > 0 {
+			return listQuery{}, fmt.Errorf("%w: home goes without category, uploader, shared and q", errBadQuery)
+		}
+		q.home = true
+	default:
+		return listQuery{}, fmt.Errorf("%w: home must be 1", errBadQuery)
 	}
 	switch values.Get("order") {
 	case "", "newest":

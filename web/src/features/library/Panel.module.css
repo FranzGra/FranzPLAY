@@ -1,0 +1,603 @@
+/* A course or set on a video's page: the strip under the title, and the
+   list of its lessons beside the player. */
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 16px;
+  padding: 12px 12px 12px 16px;
+  border-radius: var(--radius-m);
+  transition:
+    box-shadow var(--duration-normal) ease-out,
+    background var(--duration-normal) ease-out;
+}
+
+/* The lesson ended: the strip lights up, the next one is one tap away. */
+.strip[data-ended] {
+  background: rgb(var(--color-accent-rgb) / 0.16);
+  box-shadow:
+    var(--glass-highlight),
+    0 0 0 1px rgb(var(--color-accent-rgb) / 0.55);
+}
+
+.stripText {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stripName {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.stripName:hover {
+  color: var(--color-accent-light);
+}
+
+.stripWhere {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stripEnded {
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.next {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 20px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.next:hover {
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.nextQuiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.nextQuiet:hover {
+  background: var(--glass-bg-strong);
+}
+
+@media (max-width: 599px) {
+  .next {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+/* The panel beside the player: as tall as the player at most
+   (--side-panel-max, from the video page), its list scrolling inside. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  max-height: max(340px, var(--side-panel-max, 70vh));
+  margin: 0 0 24px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-l);
+  background: var(--color-surface);
+}
+
+/* The head leads to the course or set: a quiet line on hover, the arrow
+   brightening. */
+.panelHead {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 40px 12px 14px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  transition: background var(--duration-fast) ease-out;
+}
+
+.panelHead:hover {
+  background: rgb(255 255 255 / 0.04);
+  color: var(--color-text);
+}
+
+.panelHead:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+}
+
+.panelKind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.panelWhere {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.panelTitle {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.panelProgress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.panelBar {
+  flex: 1;
+  min-width: 0;
+}
+
+.panelGo {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  display: grid;
+  color: var(--color-text-muted);
+  transform: translate(0, -50%);
+  transition:
+    color var(--duration-fast) ease-out,
+    transform var(--duration-normal) var(--ease-out);
+}
+
+.panelHead:hover .panelGo {
+  color: var(--color-text);
+  transform: translate(2px, -50%);
+}
+
+/* The list scrolls inside the panel; a soft fade says there is more above
+   or below. */
+.panelList {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--fade-top),
+    #000 calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+}
+
+.panelList[data-above] {
+  --fade-top: 20px;
+}
+
+.panelList[data-below] {
+  --fade-bottom: 28px;
+}
+
+.panelSection {
+  margin: 8px 8px 2px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.panelList > li:first-child .panelSection {
+  margin-top: 4px;
+}
+
+/* A video of the panel: [number] cover title. */
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px 5px 6px;
+  border-radius: var(--radius-s);
+  color: var(--color-text);
+  transition:
+    background var(--duration-fast) ease-out,
+    scale var(--duration-fast) ease-out;
+}
+
+.row[data-course] {
+  grid-template-columns: 20px 88px minmax(0, 1fr);
+  padding-left: 4px;
+}
+
+.row:hover {
+  background: rgb(255 255 255 / 0.06);
+  color: var(--color-text);
+}
+
+.row:active {
+  scale: 0.985;
+}
+
+.row:focus-visible {
+  outline-offset: -2px;
+}
+
+/* The one playing: a line of the accent on the left, a faint tint. */
+.row[aria-current="true"] {
+  background: rgb(var(--color-accent-rgb) / 0.08);
+}
+
+.row[aria-current="true"]:hover {
+  background: rgb(var(--color-accent-rgb) / 0.12);
+}
+
+.row::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-accent);
+  content: "";
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition:
+    opacity var(--duration-normal) ease-out,
+    transform var(--duration-normal) var(--ease-out);
+}
+
+.row[aria-current="true"]::before {
+  opacity: 1;
+  transform: none;
+}
+
+/* The lesson's number, or a tick once finished. */
+.rowMark {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.row[data-finished] .rowMark {
+  color: var(--color-success);
+}
+
+.row[aria-current="true"] .rowMark {
+  color: var(--color-accent-light);
+}
+
+.rowThumb {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+}
+
+.rowThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale var(--duration-slow) var(--ease-out);
+}
+
+.row:hover .rowThumb img,
+.row:focus-visible .rowThumb img {
+  scale: 1.06;
+}
+
+/* Over the cover: a play sign on hover, the moving bars on the one playing. */
+.rowPlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.42);
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--duration-fast) ease-out;
+}
+
+.rowPlay svg {
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5));
+  scale: 0.8;
+  transition: scale var(--duration-normal) var(--ease-spring);
+}
+
+.row:hover .rowPlay,
+.row:focus-visible .rowPlay,
+.row[aria-current="true"] .rowPlay {
+  opacity: 1;
+}
+
+.row:hover .rowPlay svg,
+.row:focus-visible .rowPlay svg {
+  scale: 1;
+}
+
+.eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.eq span {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: #fff;
+  transform-origin: bottom;
+  animation: eq 900ms ease-in-out infinite alternate;
+}
+
+.eq span:nth-child(2) {
+  animation-delay: -300ms;
+  animation-duration: 700ms;
+}
+
+.eq span:nth-child(3) {
+  animation-delay: -600ms;
+  animation-duration: 1100ms;
+}
+
+@keyframes eq {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* How much of a lesson started was watched, along the cover's bottom. */
+.rowBar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: rgb(255 255 255 / 0.25);
+}
+
+.rowBar span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+/* Two lines at most, then an ellipsis. */
+.rowTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.86);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  transition: color var(--duration-fast) ease-out;
+}
+
+.row:hover .rowTitle,
+.row[aria-current="true"] .rowTitle {
+  color: var(--color-text);
+}
+
+.rowMeta {
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowNow {
+  color: var(--color-accent-light);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .row::before,
+  .rowThumb img,
+  .rowPlay,
+  .rowPlay svg,
+  .panelGo {
+    transition: none;
+  }
+
+  .row:active {
+    scale: none;
+  }
+
+  .row:hover .rowThumb img,
+  .row:focus-visible .rowThumb img {
+    scale: none;
+  }
+
+  .eq span {
+    animation: none;
+  }
+
+  .eq span:nth-child(1) {
+    transform: scaleY(0.6);
+  }
+
+  .eq span:nth-child(3) {
+    transform: scaleY(0.4);
+  }
+}
+
+/* A set inside the set: a folder at the top of the list. Its cover lies
+   on a small pile of two more, with the set's mark in a corner, as the
+   sets of the set page; an arrow on the right says it opens. */
+.folder {
+  grid-template-columns: 88px minmax(0, 1fr) 20px;
+}
+
+.folderThumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-top: 6px;
+}
+
+/* The pile: two covers behind, each a little smaller and higher. */
+.folderThumb::before,
+.folderThumb::after {
+  position: absolute;
+  right: 8px;
+  left: 8px;
+  height: 100%;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  content: "";
+  transition: translate var(--duration-normal) var(--ease-out);
+}
+
+.folderThumb::before {
+  top: -6px;
+  right: 14px;
+  left: 14px;
+  opacity: 0.45;
+}
+
+.folderThumb::after {
+  top: -3px;
+  opacity: 0.8;
+}
+
+.folderCover {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+}
+
+.folderImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale var(--duration-slow) var(--ease-out);
+}
+
+.folderEmpty {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+
+.folderMark {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+}
+
+.folderGo {
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  transition:
+    translate var(--duration-normal) var(--ease-out),
+    color var(--duration-fast);
+}
+
+/* On hover the pile opens a little and the arrow steps forward. */
+.folder:hover .folderThumb::before {
+  translate: 0 -2px;
+}
+
+.folder:hover .folderThumb::after {
+  translate: 0 -1px;
+}
+
+.folder:hover .folderImg,
+.folder:focus-visible .folderImg {
+  scale: 1.06;
+}
+
+.folder:hover .folderGo,
+.folder:focus-visible .folderGo {
+  color: var(--color-text);
+  translate: 2px 0;
+}
+
+/* The last folder is set apart from the videos under it. */
+.panelList > li:has(> .folder) + li:not(:has(> .folder)) {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--color-border);
+}

@@ -31,7 +31,7 @@ const Watchable = watchable
 // ByIDsFor returns the videos among ids that the person with the id viewer
 // may open (CanOpen), in the same order. The others are left out.
 func (l Lookup) ByIDsFor(ctx context.Context, ids []int64, viewer int64) ([]Video, error) {
-	return l.store.among(ctx, ids, watchable, viewer)
+	return l.store.among(ctx, viewer, ids, watchable, viewer)
 }
 
 // CanOpen reports whether the person with the id viewer may open a video:
@@ -49,4 +49,10 @@ func (l Lookup) CanOpen(ctx context.Context, videoID, viewer int64) (bool, error
 		return false, fmt.Errorf("read video %d: %w", videoID, err)
 	}
 	return true, nil
+}
+
+// Categories returns the categories with videos people see alone, as
+// GET /api/categories does: the videos in a course or set leave theirs.
+func (l Lookup) Categories(ctx context.Context) ([]Category, error) {
+	return l.store.categories(ctx)
 }

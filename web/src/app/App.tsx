@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Route, Routes, useLocation } from "react-router";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router";
 import { ComingSoonPage } from "../features/ComingSoonPage";
 import { HomePage } from "../features/home/HomePage";
 import { AuthProvider, useAuth } from "./auth";
@@ -10,16 +10,17 @@ import {
   AdminVideoPage,
   AuthPage,
   CategoriesAdminPage,
-  CategoriesPage,
   CategoryPage,
   ChannelPage,
   ChooseMethodPage,
   CommentsPage,
+  CoursePage,
   FoldersPage,
   HistoryPage,
   InvitesPage,
   JobsPage,
   JoinPage,
+  LibraryPage,
   LikedPage,
   OnlinePage,
   OverviewPage,
@@ -29,6 +30,7 @@ import {
   ProfilePage,
   PublicVideoPage,
   SearchPage,
+  SetPage,
   SharedPage,
   SitePage,
   SubtitlesPage,
@@ -84,6 +86,12 @@ function Gate() {
   }
 }
 
+// OldCategory sends the old address of a category to its new one.
+function OldCategory() {
+  const name = useParams().name ?? "";
+  return <Navigate to={`/libreria/categorie/${encodeURIComponent(name)}`} replace />;
+}
+
 // Pages lists every page of FranzPLAY and its address.
 function Pages() {
   return (
@@ -100,8 +108,16 @@ function Pages() {
         <Route path="cronologia" element={<HistoryPage />} />
         <Route path="mi-piace" element={<LikedPage />} />
         <Route path="condivisi" element={<SharedPage />} />
-        <Route path="categorie" element={<CategoriesPage />} />
-        <Route path="categorie/:name" element={<CategoryPage />} />
+        <Route path="libreria" element={<LibraryPage view="categorie" />} />
+        <Route path="libreria/corsi" element={<LibraryPage view="corsi" />} />
+        <Route path="libreria/set" element={<LibraryPage view="set" />} />
+        <Route path="libreria/categorie/:name" element={<CategoryPage />} />
+        <Route path="corso/:id" element={<CoursePage />} />
+        <Route path="set/:id" element={<SetPage />} />
+        {/* The old addresses of the categories, from before the Libreria:
+            links saved or shared keep working. */}
+        <Route path="categorie" element={<Navigate to="/libreria" replace />} />
+        <Route path="categorie/:name" element={<OldCategory />} />
         <Route path="admin" element={<AdminPage />}>
           <Route index element={null} />
           <Route path="riepilogo" element={<OverviewPage />} />

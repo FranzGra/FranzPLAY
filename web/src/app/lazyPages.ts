@@ -54,9 +54,13 @@ export const LikedPage = page(() => import("../features/likes/LikedPage").then((
 export const SharedPage = page(() =>
   import("../features/sharing/SharedPage").then((m) => m.SharedPage),
 );
-export const CategoriesPage = page(() =>
-  import("../features/categories/CategoriesPage").then((m) => m.CategoriesPage),
+export const LibraryPage = page(() =>
+  import("../features/library/LibraryPage").then((m) => m.LibraryPage),
 );
+export const CoursePage = page(() =>
+  import("../features/library/CoursePage").then((m) => m.CoursePage),
+);
+export const SetPage = page(() => import("../features/library/SetPage").then((m) => m.SetPage));
 export const CategoryPage = page(() =>
   import("../features/categories/CategoryPage").then((m) => m.CategoryPage),
 );
@@ -106,7 +110,7 @@ export const JoinPage = page(() => import("../features/auth/JoinPage").then((m) 
 // code of the pages opened most often after the home page.
 export function preloadLikelyPages(): undefined {
   const run = () => {
-    for (const p of [VideoPage, CategoriesPage, CategoryPage, PlaylistsPage]) {
+    for (const p of [VideoPage, LibraryPage, CategoryPage, PlaylistsPage]) {
       p.preload().catch(() => {});
     }
   };

@@ -223,6 +223,34 @@ func TestContinueWatching(t *testing.T) {
 	}
 }
 
+// A video just opened (the player saves position 0 at once) is not in
+// "Continua a guardare", yet it stays in the history: for a lesson that
+// row is what makes its course "started" (decision 0028), so "Corsi in
+// corso" shows it instead.
+func TestJustOpenedIsNotInContinueButIsRemembered(t *testing.T) {
+	s := newSite(t)
+	lesson := s.addVideo(t, "lezione.mp4", 600)
+	short := s.addVideo(t, "breve.mp4", 12)
+	for _, step := range []struct {
+		video    int64
+		position string
+	}{{lesson, "0"}, {short, "1"}} {
+		if rec := s.save(t, giulia, step.video, step.position); rec.Code != http.StatusOK {
+			t.Fatalf("save: %d %s", rec.Code, rec.Body)
+		}
+	}
+	if body := strings.TrimSpace(s.do(t, giulia, http.MethodGet, "/api/continue", "").Body.String()); body != "[]" {
+		t.Errorf("continue = %s, want []", body)
+	}
+	var rows int
+	if err := s.db.QueryRow(`SELECT count(*) FROM watch_progress WHERE user_id = ?`, giulia).Scan(&rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 2 {
+		t.Errorf("progress rows = %d, want 2: an opened video is still remembered", rows)
+	}
+}
+
 func TestContinueWatchingEmpty(t *testing.T) {
 	s := newSite(t)
 	rec := s.do(t, giulia, http.MethodGet, "/api/continue", "")

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -305,6 +306,69 @@ func (s store) take(ctx context.Context, id, videoID int64) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM playlist_items WHERE playlist_id = ? AND video_id = ?`,
 		id, videoID); err != nil {
 		return fmt.Errorf("remove video %d from playlist %d: %w", videoID, id, err)
+	}
+	return nil
+}
+
+// order puts videos of a list in the order of ids, in the places they
+// already hold: the first asked takes the first of those places. Videos
+// not asked (a missing one the person does not see) stay where they are.
+func (s store) order(ctx context.Context, id int64, ids []int64, now time.Time) (err error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("order playlist %d: %w", id, err)
+	}
+	defer func() {
+		if err == nil {
+			err = tx.Commit()
+		}
+		if err != nil {
+			_ = tx.Rollback() // the error that matters is err
+		}
+	}()
+	rows, err := tx.QueryContext(ctx, `SELECT video_id, position FROM playlist_items WHERE playlist_id = ?
+		ORDER BY position, added_at, video_id`, id)
+	if err != nil {
+		return fmt.Errorf("order playlist %d: %w", id, err)
+	}
+	var all []int64
+	for rows.Next() {
+		var v, p int64
+		if err := rows.Scan(&v, &p); err != nil {
+			return errors.Join(fmt.Errorf("order playlist %d: %w", id, err), rows.Close())
+		}
+		all = append(all, v)
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return fmt.Errorf("order playlist %d: %w", id, err)
+	}
+	// Places 1, 2, 3… in the order they show now: two videos never share one.
+	place := make(map[int64]int, len(all))
+	for i, v := range all {
+		place[v] = i + 1
+	}
+	held := make([]int, 0, len(ids))
+	seen := make(map[int64]bool, len(ids))
+	for _, v := range ids {
+		p, ok := place[v]
+		if !ok || seen[v] {
+			return errBadOrder
+		}
+		seen[v] = true
+		held = append(held, p)
+	}
+	slices.Sort(held)
+	for i, v := range ids {
+		place[v] = held[i]
+	}
+	for v, p := range place {
+		if _, err := tx.ExecContext(ctx, `UPDATE playlist_items SET position = ? WHERE playlist_id = ? AND video_id = ?`,
+			p, id, v); err != nil {
+			return fmt.Errorf("order playlist %d: %w", id, err)
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE playlists SET updated_at = ? WHERE id = ?`, now.Unix(), id); err != nil {
+		return fmt.Errorf("order playlist %d: %w", id, err)
 	}
 	return nil
 }

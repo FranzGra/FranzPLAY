@@ -67,6 +67,10 @@ type Video struct {
 	// channel and on the video, and administrators on their list.
 	PublicLink *string `json:"publicLink,omitempty"`
 
+	// Collection is the course or set the video is in (decision 0026),
+	// for its card on the Home; absent when it is in none.
+	Collection *InCollection `json:"collection,omitempty"`
+
 	audience  string  // as Audience, for every video read; shown only to its uploader
 	linkKey   *string // the key of its link, if it is seen by link
 	publicKey *string // the key of its public link, if it has one
@@ -101,6 +105,22 @@ func (v *Video) forUploader(viewer int64, link bool) {
 		address := sharing.VideoLink(v.ID, *v.linkKey)
 		v.Link = &address
 	}
+}
+
+// InCollection is the course or set a video is in.
+type InCollection struct {
+	ID   int64  `json:"id"`
+	Kind string `json:"kind"` // "course" or "set"
+	Name string `json:"name"`
+	// Lesson is its place among the lessons of a course the person asking
+	// may open, as the course page numbers them; absent for a set.
+	Lesson *Lesson `json:"lesson,omitempty"`
+}
+
+// Lesson is the place of a video in its course: Number from 1, of Total.
+type Lesson struct {
+	Number int `json:"number"`
+	Total  int `json:"total"`
 }
 
 // Person is someone on FranzPLAY, as a video names them.
@@ -162,6 +182,29 @@ type store struct {
 const watchable = `(v.visible OR (v.private AND v.missing_since IS NULL AND v.hidden_at IS NULL
 	AND ? IN (SELECT v.uploaded_by UNION ALL SELECT s.user_id FROM video_shares s WHERE s.video_id = v.id
 		UNION ALL SELECT l.user_id FROM video_link_viewers l WHERE l.video_id = v.id AND l.link_key = v.link_key)))`
+
+// single is the videos in no course or set: shown alone in the lists
+// (decision 0026).
+const single = `v.id NOT IN (SELECT video_id FROM collection_items)`
+
+// ItemOrder is the order of the videos of a course or set, i for
+// collection_items and s for its section (collection_sections): first the
+// ones in no section, then section by section.
+const ItemOrder = `i.section_id IS NOT NULL, s.position, s.id, i.position, i.added_at, i.video_id`
+
+// onHome is the videos the Home shows (decision 0028): the ones in no
+// course or set, the ones in a set, and of each course the person has not
+// started (no progress on any lesson) only its first lesson. The lessons
+// of a course started go in "Corsi in corso", one at a time. Its two
+// arguments are the person.
+const onHome = `(v.id NOT IN (SELECT i.video_id FROM collection_items i
+		JOIN collections c ON c.id = i.collection_id WHERE c.kind = 'course')
+	OR v.id IN (SELECT (SELECT i.video_id FROM collection_items i
+			JOIN videos v ON v.id = i.video_id AND ` + watchable + `
+			LEFT JOIN collection_sections s ON s.id = i.section_id
+			WHERE i.collection_id = c.id ORDER BY ` + ItemOrder + ` LIMIT 1)
+		FROM collections c WHERE c.kind = 'course' AND NOT EXISTS (SELECT 1 FROM collection_items i
+			JOIN watch_progress p ON p.video_id = i.video_id AND p.user_id = ? WHERE i.collection_id = c.id)))`
 
 // mineToo is the list of a person's channel when that person is the one
 // asking: their visible videos and their private ones too, while those are
@@ -325,6 +368,17 @@ func (s store) list(ctx context.Context, q listQuery) (_ []Video, total int, err
 		where += ` AND ` + inCategory
 		args = append(args, q.category, q.category, q.category)
 	}
+	// A video in a course or set shows there, not alone (decision 0026):
+	// not in the categories or its channel. A search still finds it. The
+	// Home shows the videos of the sets, and the first lesson of the
+	// courses not started (decision 0028).
+	switch {
+	case q.home:
+		where += ` AND ` + onHome
+		args = append(args, me, me)
+	case len(q.words) == 0 && !q.shared:
+		where += ` AND ` + single
+	}
 	// LIKE ignores case for the letters A to Z; that is enough for a home search.
 	for _, w := range q.words {
 		where += ` AND (v.shown_title LIKE ? ESCAPE '\' OR ` + categoryLike + `)`
@@ -358,6 +412,9 @@ func (s store) list(ctx context.Context, q listQuery) (_ []Video, total int, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, fmt.Errorf("list videos: %w", err)
+	}
+	if err := s.placeIn(ctx, videos, me); err != nil {
+		return nil, 0, err
 	}
 	return videos, total, nil
 }
@@ -426,12 +483,13 @@ func (s store) get(ctx context.Context, id int64) (Video, error) {
 
 // byIDs returns the visible videos among ids, in the order of ids.
 func (s store) byIDs(ctx context.Context, ids []int64) ([]Video, error) {
-	return s.among(ctx, ids, `v.visible`)
+	return s.among(ctx, viewer(ctx), ids, `v.visible`)
 }
 
 // among returns the videos among ids that meet cond, a condition on
-// videos v with args as its arguments, in the order of ids.
-func (s store) among(ctx context.Context, ids []int64, cond string, args ...any) (_ []Video, err error) {
+// videos v with args as its arguments, in the order of ids. The lessons
+// of a course are numbered as person sees it.
+func (s store) among(ctx context.Context, person int64, ids []int64, cond string, args ...any) (_ []Video, err error) {
 	if len(ids) == 0 {
 		return []Video{}, nil
 	}
@@ -462,7 +520,79 @@ func (s store) among(ctx context.Context, ids []int64, cond string, args ...any)
 			out = append(out, v)
 		}
 	}
+	if err := s.placeIn(ctx, out, person); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+// placeIn fills Collection for the videos in a course or set, with the
+// number of each lesson among the ones person may open. One query finds
+// where the videos are, one more for each course.
+func (s store) placeIn(ctx context.Context, videos []Video, person int64) (err error) {
+	if len(videos) == 0 {
+		return nil
+	}
+	args := make([]any, len(videos))
+	at := make(map[int64]int, len(videos))
+	for i, v := range videos {
+		args[i] = v.ID
+		at[v.ID] = i
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT i.video_id, c.id, c.kind, c.name FROM collection_items i
+		JOIN collections c ON c.id = i.collection_id
+		WHERE i.video_id IN (`+strings.Repeat(",?", len(videos))[1:]+`)`, args...)
+	if err != nil {
+		return fmt.Errorf("read courses and sets of videos: %w", err)
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	var courses []int64
+	for rows.Next() {
+		var id int64
+		var c InCollection
+		if err := rows.Scan(&id, &c.ID, &c.Kind, &c.Name); err != nil {
+			return fmt.Errorf("read courses and sets of videos: %w", err)
+		}
+		videos[at[id]].Collection = &c
+		if c.Kind == "course" && !slices.Contains(courses, c.ID) {
+			courses = append(courses, c.ID)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("read courses and sets of videos: %w", err)
+	}
+	for _, course := range courses {
+		lessons, err := s.lessons(ctx, course, person)
+		if err != nil {
+			return err
+		}
+		for n, id := range lessons {
+			if i, ok := at[id]; ok {
+				videos[i].Collection.Lesson = &Lesson{Number: n + 1, Total: len(lessons)}
+			}
+		}
+	}
+	return nil
+}
+
+// lessons returns the videos of a course person may open, in order.
+func (s store) lessons(ctx context.Context, course, person int64) (ids []int64, err error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT i.video_id FROM collection_items i
+		JOIN videos v ON v.id = i.video_id AND `+watchable+`
+		LEFT JOIN collection_sections s ON s.id = i.section_id
+		WHERE i.collection_id = ? ORDER BY `+ItemOrder, person, course)
+	if err != nil {
+		return nil, fmt.Errorf("read lessons of %d: %w", course, err)
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("read lessons of %d: %w", course, err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
 }
 
 // categories returns the categories that have visible videos, by the
@@ -484,7 +614,7 @@ func (s store) categories(ctx context.Context) (_ []Category, err error) {
 				SELECT v.category, count(*) AS videos,
 					max(iif(v.cover IS NULL, NULL, v.added_at)) AS newest, v.cover
 				FROM videos v
-				WHERE v.visible AND v.category != '' GROUP BY v.category
+				WHERE v.visible AND v.category != '' AND `+single+` GROUP BY v.category
 			) g LEFT JOIN categories c ON c.name = g.category
 			LEFT JOIN folder_categories f ON f.name = g.category
 		)

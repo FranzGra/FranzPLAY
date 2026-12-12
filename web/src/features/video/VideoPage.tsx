@@ -22,6 +22,9 @@ import { formatAge, formatDate } from "../../lib/format";
 import { morph } from "../../lib/motion";
 import { loadSetting, saveSetting } from "../../lib/storage";
 import { Comments } from "../comments/Comments";
+import { CoursePanel, CourseStrip, useVideoPlace } from "../library/CoursePanel";
+import { PlaceButton } from "../library/PlaceButton";
+import { categoryPath } from "../library/paths";
 import { LikeButton } from "../likes/LikeButton";
 import { Player } from "../player/Player";
 import { useSkip } from "../player/useSkip";
@@ -207,6 +210,18 @@ function Watch({
   onTheater: () => void;
 }) {
   const [now] = useState(() => new Date());
+  const me = useAccount();
+  // The course or set the video is in: its lessons beside the player, the
+  // next one under the title. Once the video ends the page reads it again,
+  // so the tick of the lesson just finished shows.
+  const { place, reload: reloadPlace } = useVideoPlace(video.id);
+  const [endedVideo, setEndedVideo] = useState(0);
+  const ended = endedVideo === video.id;
+  const onEnded = useCallback(() => {
+    setEndedVideo(video.id);
+    window.setTimeout(reloadPlace, 600);
+  }, [video.id, reloadPlace]);
+  const mayPlace = me.role === "admin" || (video.uploader !== null && video.uploader.id === me.id);
   const subtitles = useSubtitles(video.id);
   const copy = useCopy(video, canPlayType);
   const audio = useAudio(video.id);
@@ -230,7 +245,7 @@ function Watch({
   ].filter(Boolean);
 
   return (
-    <div className={layoutClass(theater, video.private)}>
+    <div className={layoutClass(theater, video.private && !place)}>
       <div className={styles.player} data-video-frame={video.id}>
         <Player
           key={`${video.id}-${copy.round}`}
@@ -250,6 +265,7 @@ function Watch({
           onSkip={onSkip}
           unsupportedHint={copyHint(video, copy.state, copy.percent)}
           onUnsupported={copy.unsupported}
+          onEnded={onEnded}
         />
       </div>
       <div className={styles.info}>
@@ -262,10 +278,7 @@ function Watch({
             <p className={styles.details}>
               {/* The category stands out as a chip, leading to its page. */}
               {video.category && (
-                <Link
-                  to={`/categorie/${encodeURIComponent(video.category)}`}
-                  className={styles.category}
-                >
+                <Link to={categoryPath(video.category)} className={styles.category}>
                   {video.category}
                 </Link>
               )}
@@ -282,8 +295,10 @@ function Watch({
                 <ShareButton title={video.title} path={`/video/${video.id}`} />
               </>
             )}
+            {mayPlace && <PlaceButton video={video.id} place={place} onChanged={reloadPlace} />}
           </div>
         </div>
+        {place && <CourseStrip place={place} video={video.id} ended={ended} />}
         {video.private && <PrivateNote video={video} />}
         {video.description && (
           <div className={styles.below}>
@@ -294,9 +309,10 @@ function Watch({
           <Comments key={video.id} videoId={video.id} />
         </div>
       </div>
-      {!video.private && (
+      {(!video.private || place) && (
         <aside className={styles.side} aria-label="Altri video">
-          <UpNext video={video} now={now} />
+          {place && <CoursePanel place={place} video={video.id} />}
+          {!video.private && <UpNext video={video} now={now} />}
         </aside>
       )}
     </div>

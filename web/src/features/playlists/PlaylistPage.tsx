@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import {
   deletePlaylist,
   fetchPlaylist,
+  orderPlaylist,
   type PlaylistPage as Page,
   playlistName,
   putInPlaylist,
@@ -14,6 +15,7 @@ import { useAccount } from "../../app/auth";
 import { EmptyState } from "../../components/EmptyState";
 import { Icon } from "../../components/Icon";
 import { usePageTitle } from "../../components/PageTitle";
+import { SortableList } from "../../components/SortableList";
 import { formatVideos } from "../../lib/format";
 import { removeSmoothly } from "../../lib/motion";
 import { type Choice, choiceOf, namesList, playlistSharing, ready } from "../sharing/audience";
@@ -135,6 +137,21 @@ export function PlaylistPage() {
         console.error(error);
         setProblem("Non sono riuscito a eliminare la playlist. Riprova.");
       });
+  };
+
+  // reorder shows the new order at once and saves it; on failure the
+  // list goes back as it was.
+  const reorder = (list: typeof videos) => {
+    setProblem("");
+    setState((s) => (s.kind === "ready" ? { ...s, videos: list } : s));
+    orderPlaylist(
+      playlist.id,
+      list.map((v) => v.id),
+    ).catch((error: unknown) => {
+      console.error(error);
+      setState((s) => (s.kind === "ready" ? { ...s, videos } : s));
+      setProblem("Non sono riuscito a salvare il nuovo ordine. Riprova.");
+    });
   };
 
   // takeOut lets the video fade away while the server takes it out of the
@@ -300,20 +317,30 @@ export function PlaylistPage() {
             `Quando ${playlist.owner.name} aggiungerà dei video, li vedrai qui.`
           )}
         </EmptyState>
+      ) : mine ? (
+        // My own list: the videos go in order by dragging their handle, or
+        // with the arrows beside it.
+        <SortableList
+          items={videos}
+          getKey={(video) => video.id}
+          name={(video) => `«${video.title}»`}
+          label={`Video di ${playlistName(playlist)}`}
+          className={styles.sortable}
+          onReorder={reorder}
+          render={(video) => (
+            <RemovableCard
+              card={<VideoCard video={video} now={now} layout="row" />}
+              label={`Togli «${video.title}» dalla playlist`}
+              title="Togli dalla playlist"
+              onRemove={(event) => takeOut(video.id, event.currentTarget.closest("li"))}
+            />
+          )}
+        />
       ) : (
         <ol className={styles.videos}>
           {videos.map((video) => (
             <li key={video.id} data-flip>
-              {mine ? (
-                <RemovableCard
-                  card={<VideoCard video={video} now={now} layout="row" />}
-                  label={`Togli «${video.title}» dalla playlist`}
-                  title="Togli dalla playlist"
-                  onRemove={(event) => takeOut(video.id, event.currentTarget.closest("li"))}
-                />
-              ) : (
-                <VideoCard video={video} now={now} layout="row" />
-              )}
+              <VideoCard video={video} now={now} layout="row" />
             </li>
           ))}
         </ol>

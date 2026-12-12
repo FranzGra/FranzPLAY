@@ -5,6 +5,10 @@
 .root {
   --side-width: clamp(300px, 24vw, 402px);
   --player-max: max(640px, calc((100dvh - var(--header-height) - 180px) * 16 / 9));
+  /* The course or set beside the player is as tall as the player at most
+     (CoursePanel): the player's width, from the page's, at 16:9. */
+  --side-panel-max: calc(min(var(--player-max), 100cqw - var(--side-width) - 24px) * 9 / 16);
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--side-width);
   grid-template-rows: auto 1fr;
@@ -49,6 +53,7 @@
 /* Theater mode: the player spans the whole width under the top bar, edge
    to edge, on black; title, comments and the next videos go below it. */
 .theater {
+  --side-panel-max: 70vh;
   grid-template-areas:
     "player player"
     "info side";
@@ -256,6 +261,7 @@ div.private p {
 @media (max-width: 1199px) {
   .root,
   .theater {
+    --side-panel-max: 70vh;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "player"

@@ -81,7 +81,9 @@ Per confronto: la versione vecchia usa circa 1–1,3 GB a riposo con zero video,
 
 Dire no è importante quanto dire sì: ogni funzione in più è peso in più sul Raspberry.
 
-- **Non è un media center** per film e serie (niente stagioni, episodi, cast, anni di uscita).
+- **Non è un media center** per film e serie (niente stagioni, cast, anni di uscita, schede di
+  film). I video si possono però mettere in **corsi** (in ordine, a sezioni, con l'avanzamento)
+  e in **set** fatti a mano: è la Libreria ([0026](decisioni/0026-libreria-corsi-set.md)).
 - **Non converte i video "al volo"** mentre li guardi: un Raspberry non ce la fa. Se un video non
   si vede nel browser, si prepara prima una copia compatibile, con calma (vedi sezione 6).
 - **Non è tanti programmi** che si parlano: è **uno solo**.

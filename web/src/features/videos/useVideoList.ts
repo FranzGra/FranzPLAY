@@ -16,8 +16,15 @@ export type VideoListState =
   | { kind: "ready"; videos: Video[]; total: number; more: "idle" | "loading" | "error" };
 
 // Filter chooses which videos: of one category, uploaded by one person,
-// matching a search, or all; with seed, mixed instead of newest first.
-export type Filter = { category?: string; uploader?: number; q?: string; seed?: number };
+// matching a search, or all; with seed, mixed instead of newest first;
+// with home, the Home's own list (decision 0028).
+export type Filter = {
+  category?: string;
+  uploader?: number;
+  q?: string;
+  seed?: number;
+  home?: boolean;
+};
 
 // LoadPage asks the server for one page of a list of videos.
 export type LoadPage = (
@@ -26,10 +33,10 @@ export type LoadPage = (
 ) => Promise<VideoList>;
 
 // useVideoList loads the videos matching filter a page at a time.
-export function useVideoList({ category = "", uploader, q = "", seed }: Filter = {}) {
+export function useVideoList({ category = "", uploader, q = "", seed, home }: Filter = {}) {
   const load = useCallback<LoadPage>(
-    (page, signal) => fetchVideos({ category, uploader, q, seed, ...page }, signal),
-    [category, uploader, q, seed],
+    (page, signal) => fetchVideos({ category, uploader, q, seed, home, ...page }, signal),
+    [category, uploader, q, seed, home],
   );
   return usePagedVideos(load);
 }

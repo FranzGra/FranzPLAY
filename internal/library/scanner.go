@@ -50,8 +50,11 @@ type Scanner struct {
 	categoryPictures func(context.Context)
 	scanning         func(bool)
 	scanned          func(ctx context.Context, moved, replaced []int64)
-	reuse            func(ctx context.Context, fingerprints []string) (map[string]*content.Reused, error)
-	asked            chan struct{} // a scan asked for by the administrator
+	// courses keeps the courses made from folders in line with them
+	// (decision 0026), after every scan; it says whether a video moved.
+	courses func(ctx context.Context, now time.Time) (bool, error)
+	reuse   func(ctx context.Context, fingerprints []string) (map[string]*content.Reused, error)
+	asked   chan struct{} // a scan asked for by the administrator
 
 	mu     sync.Mutex
 	status Status
@@ -96,6 +99,7 @@ func NewScanner(db *sql.DB, libraries []string, logger *slog.Logger) *Scanner {
 		categoryPictures: func(context.Context) {},
 		scanning:         func(bool) {},
 		scanned:          func(context.Context, []int64, []int64) {},
+		courses:          func(context.Context, time.Time) (bool, error) { return false, nil },
 		reuse:            func(context.Context, []string) (map[string]*content.Reused, error) { return nil, nil },
 		asked:            make(chan struct{}, 1),
 		status:           Status{Folders: map[string]FolderState{}},
@@ -381,6 +385,10 @@ func (s *Scanner) Scan(ctx context.Context) (Report, error) {
 		}
 		s.titles = titleRules
 	}
+	coursesChanged, err := s.courses(ctx, now)
+	if err != nil {
+		return report, err
+	}
 	namesChanged, err := s.store.syncCategoryNames(ctx, clean)
 	if err != nil {
 		return report, err
@@ -422,8 +430,15 @@ func (s *Scanner) Scan(ctx context.Context) (Report, error) {
 		}
 	}
 	s.scanned(ctx, movedIDs, replacedIDs)
-	if report.Changed() || picturesGone || renamed > 0 || namesChanged {
+	if report.Changed() || picturesGone || renamed > 0 || namesChanged || coursesChanged {
 		s.changed()
 	}
 	return report, nil
+}
+
+// FollowFolders sets what keeps the courses made from folders in line with
+// them after every scan (collections.SyncFolders); it says whether a video
+// entered or left one.
+func (s *Scanner) FollowFolders(f func(ctx context.Context, now time.Time) (bool, error)) {
+	s.courses = f
 }

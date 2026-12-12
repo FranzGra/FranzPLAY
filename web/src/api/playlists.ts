@@ -184,3 +184,8 @@ export async function deletePlaylist(id: number): Promise<void> {
 export async function putInPlaylist(id: number, video: number, inList: boolean): Promise<void> {
   await request(`/api/playlists/${id}/videos/${video}`, { method: inList ? "PUT" : "DELETE" });
 }
+
+// orderPlaylist puts the videos of one of my lists in a new order.
+export async function orderPlaylist(id: number, videos: number[]): Promise<void> {
+  await request(`/api/playlists/${id}/videos/order`, { method: "PUT", body: { videos } });
+}

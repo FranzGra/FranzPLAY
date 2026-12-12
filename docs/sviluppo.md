@@ -97,8 +97,8 @@ web/src/styles/       colori, misure e caratteri, tutti in un posto solo (variab
 
 - **Niente dati finti** nell'interfaccia: una pagina senza dati mostra uno stato vuoto che spiega
   cosa comparirà.
-- Sul telefono la barra in basso ha **quattro tasti**: Home, Categorie, Playlist, Profilo
-  (Categorie aggiunta il 13 ottobre 2026).
+- Sul telefono la barra in basso ha **quattro tasti**: Home, Libreria, Playlist, Profilo
+  (Categorie aggiunta il 13 ottobre 2026, diventata Libreria con corsi e set l'8 novembre 2026).
   "Carica un video" sta nella pagina Profilo. Non esistono iscrizioni ai canali.
 - Stili con **CSS Modules** (`Nome.module.css` accanto al componente) e i colori solo da
   `styles/global.css`. Per un pannello di vetro si usa la classe `glass`.

@@ -30,7 +30,7 @@ export function SavedRow({ fold }: { fold?: Fold }) {
     <VideoRow title="I tuoi salvati" icon="save" fold={fold} more={`/playlist/${saved.list}`}>
       {saved.videos.map((video) => (
         <li key={video.id}>
-          <VideoCard video={video} now={now} />
+          <VideoCard video={video} now={now} place="progress" />
         </li>
       ))}
     </VideoRow>

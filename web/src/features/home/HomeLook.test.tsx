@@ -49,7 +49,7 @@ describe("the look of the Home", () => {
       "PUT /api/home/look": { body: { closed: [], look } },
     });
     await user.click(await screen.findByRole("button", { name: "Personalizza" }));
-    const panel = screen.getByRole("region", { name: "Personalizza la Home" });
+    const panel = screen.getByRole("dialog", { name: "Personalizza la Home" });
 
     await user.click(within(panel).getByRole("button", { name: "4" }));
     expect(within(panel).getByRole("button", { name: "4" })).toHaveAttribute(
@@ -75,9 +75,10 @@ describe("the look of the Home", () => {
       "GET /api/home": { body: { closed: [], look: { columns: 5, size: 3, sections: "one" } } },
       "GET /api/videos": { body: { videos: [videoJSON()], total: 1 } },
       "PUT /api/home/look": { body: { closed: [], look } },
+      "DELETE /api/home": { body: { closed: [], look } },
     });
     await user.click(await screen.findByRole("button", { name: "Personalizza" }));
-    const panel = screen.getByRole("region", { name: "Personalizza la Home" });
+    const panel = screen.getByRole("dialog", { name: "Personalizza la Home" });
     // A fixed number: no slider, and a word on why.
     expect(within(panel).queryByRole("slider")).not.toBeInTheDocument();
     expect(panel).toHaveTextContent("Con un numero fisso la grandezza si adatta da sola.");
@@ -103,7 +104,7 @@ describe("the look of the Home", () => {
     await user.click(within(panel).getByRole("button", { name: "Auto" }));
     expect(within(panel).getByRole("slider")).toHaveValue("4");
 
-    await user.click(within(panel).getByRole("button", { name: "Torna come prima" }));
+    await user.click(within(panel).getByRole("button", { name: "Ripristina predefinite" }));
     expect(within(panel).getByRole("slider")).toHaveValue("3");
     expect(within(panel).getByRole("button", { name: "Una riga" })).toHaveAttribute(
       "aria-pressed",
@@ -118,11 +119,11 @@ describe("the look of the Home", () => {
     });
     const button = await screen.findByRole("button", { name: "Personalizza" });
     expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("region", { name: "Personalizza la Home" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Personalizza la Home" })).not.toBeInTheDocument();
 
     await user.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
-    const panel = screen.getByRole("region", { name: "Personalizza la Home" });
+    const panel = screen.getByRole("dialog", { name: "Personalizza la Home" });
     expect(panel).toHaveAttribute("data-side-panel", "open");
     // The Home stays there beside it.
     expect(screen.getByRole("list", { name: "Tutti i video" })).toBeInTheDocument();
@@ -130,7 +131,7 @@ describe("the look of the Home", () => {
 
     await user.click(within(panel).getByRole("button", { name: "Chiudi" }));
     expect(button).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("region", { name: "Personalizza la Home" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Personalizza la Home" })).not.toBeInTheDocument();
     expect(button).toHaveFocus();
 
     await user.click(button);
@@ -139,16 +140,19 @@ describe("the look of the Home", () => {
     expect(button).toHaveFocus();
 
     await user.click(button);
-    expect(screen.getByRole("region", { name: "Personalizza la Home" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Personalizza la Home" })).toBeInTheDocument();
     await user.click(button);
-    expect(screen.queryByRole("region", { name: "Personalizza la Home" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Personalizza la Home" })).not.toBeInTheDocument();
   });
 
-  it("has nothing to choose on a phone", async () => {
+  it("lets a phone arrange the sections, but not the cards", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query !== "(min-width: 600px)" }));
-    renderApp("/", signedIn());
-    expect(await screen.findByRole("heading", { name: "Esplora la libreria" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Personalizza" })).not.toBeInTheDocument();
+    const { user } = renderApp("/", signedIn());
+    await user.click(await screen.findByRole("button", { name: "Personalizza" }));
+    const panel = screen.getByRole("dialog", { name: "Personalizza la Home" });
+    expect(within(panel).getByRole("list", { name: "Ordine delle sezioni" })).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "Auto" })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "Una riga" })).not.toBeInTheDocument();
   });
 });
 

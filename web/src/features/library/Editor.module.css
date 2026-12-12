@@ -1,0 +1,725 @@
+/* Arranging a course or set: one list, sections and lessons changed on
+   their own rows. Small quiet buttons; the dashed ones add things. */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 6px;
+}
+
+.topText {
+  min-width: 0;
+}
+
+.hint {
+  margin: 0 0 12px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.hint svg {
+  vertical-align: -2px;
+}
+
+.hint strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* ---------- Small buttons ---------- */
+
+.quietButton,
+.dangerButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) ease-out,
+    color var(--duration-fast) ease-out;
+}
+
+.quietButton:hover:not(:disabled) {
+  background: var(--glass-bg-strong);
+  color: var(--color-text);
+}
+
+.quietButton[data-danger]:hover:not(:disabled) {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.quietButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dangerButton {
+  border-color: transparent;
+  background: var(--color-danger-strong);
+  color: #fff;
+}
+
+.dangerButton:hover {
+  filter: brightness(1.12);
+}
+
+.iconButton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) ease-out,
+    color var(--duration-fast) ease-out;
+}
+
+.iconButton:hover:not(:disabled),
+.iconButton[aria-expanded="true"] {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--color-text);
+}
+
+.iconButton[data-danger]:hover {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- Name and description, folded ---------- */
+
+.details {
+  margin: 0 0 14px;
+}
+
+.details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  list-style: none;
+}
+
+.details summary::-webkit-details-marker {
+  display: none;
+}
+
+.details summary:hover,
+.details[open] summary {
+  background: var(--glass-bg-strong);
+  color: var(--color-text);
+}
+
+.details[open] summary {
+  margin-bottom: 12px;
+}
+
+/* ---------- The list ---------- */
+
+.stack,
+.outline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* A section: its heading, its lessons, the button to add more. */
+.group {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: rgb(255 255 255 / 0.02);
+  transition:
+    border-color var(--duration-normal) var(--ease-out),
+    background var(--duration-normal) var(--ease-out),
+    box-shadow var(--duration-normal) var(--ease-out);
+}
+
+/* The section a lesson is being dragged into. */
+.group[data-target] {
+  border-color: rgb(var(--color-accent-rgb) / 0.6);
+  background: rgb(var(--color-accent-rgb) / 0.06);
+  box-shadow: 0 0 0 3px rgb(var(--color-accent-rgb) / 0.12);
+}
+
+.head {
+  border-radius: calc(var(--radius-m) - 1px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 6px;
+  padding: 8px 8px 8px 4px;
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.kicker {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The title: a click on it renames the section. */
+.headTitle {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0 0 0 -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+.headTitle:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.headActions {
+  display: flex;
+  gap: 2px;
+  transition: opacity var(--duration-fast) ease-out;
+}
+
+/* With a mouse the small buttons show on the heading under it (or with
+   the focus inside); on a touch screen they stay. */
+@media (hover: hover) and (pointer: fine) {
+  .headActions {
+    opacity: 0;
+  }
+
+  .head:hover .headActions,
+  .head:focus-within .headActions {
+    opacity: 1;
+  }
+}
+
+/* While something is dragged nothing under it lights up: a lesson passing
+   over a section leaves its buttons off. */
+:global(:root[data-dragging]) .headActions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:global(:root[data-dragging]) .headTitle:hover {
+  background: transparent;
+}
+
+.looseHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 12px 14px 4px;
+}
+
+.looseTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+
+.head + .body {
+  padding-top: 0;
+}
+
+.group[data-loose] .body {
+  padding-top: 6px;
+}
+
+/* While a section is dragged, the lessons fold away: only headings move. */
+.outline[data-folding] .body {
+  display: none;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A lesson: handle, number, cover, title and length, menu. */
+.row {
+  display: grid;
+  grid-template-columns: auto 28px 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 4px 4px 4px 0;
+  border-radius: var(--radius-s);
+  transition: background var(--duration-fast) ease-out;
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: rgb(255 255 255 / 0.045);
+  }
+}
+
+/* The handle shows more under the mouse, on the whole row. */
+@media (hover: hover) and (pointer: fine) {
+  .row .grip,
+  .head .grip {
+    opacity: 0.55;
+    transition:
+      opacity var(--duration-fast) var(--ease-out),
+      background var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+
+  .row:hover .grip,
+  .head:hover .grip,
+  .grip:focus-visible {
+    opacity: 1;
+  }
+}
+
+.grip {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: grab;
+  /* A finger passing over it scrolls the page; resting on it, it drags
+     (lib/drag.ts). */
+  touch-action: manipulation;
+}
+
+.grip:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--color-text);
+}
+
+.grip:active {
+  cursor: grabbing;
+  color: var(--color-accent-light);
+}
+
+/* The number: plain figures, quieter than the title beside it. */
+.number {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.thumb {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rowTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+a.rowTitle:hover {
+  text-decoration: underline;
+}
+
+.rowMeta {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.emptyLine {
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* ---------- Dashed buttons: add here ---------- */
+
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px dashed rgb(255 255 255 / 0.16);
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-fast) ease-out,
+    background var(--duration-fast) ease-out,
+    color var(--duration-fast) ease-out;
+}
+
+.add:hover {
+  border-color: rgb(var(--color-accent-rgb) / 0.7);
+  background: rgb(var(--color-accent-rgb) / 0.06);
+  color: var(--color-text);
+}
+
+.addHint {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.addSection {
+  min-height: 52px;
+  border-radius: var(--radius-m);
+  font-size: 14px;
+}
+
+.newSection {
+  animation: var(--motion-enter);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 10px 10px 14px;
+  border: 1px dashed rgb(var(--color-accent-rgb) / 0.6);
+  border-radius: var(--radius-m);
+  background: rgb(var(--color-accent-rgb) / 0.04);
+}
+
+.body .newSection {
+  padding: 8px;
+  border-radius: var(--radius-s);
+}
+
+/* ---------- A name written in place ---------- */
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.inlineInput {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  margin-right: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-xs);
+  background: rgb(0 0 0 / 0.3);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  outline: none;
+}
+
+.inlineInput::placeholder {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+/* ---------- Asking before deleting ---------- */
+
+.confirm {
+  animation: var(--motion-enter);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  background: var(--color-danger-bg);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.confirm p {
+  flex: 1 1 240px;
+  margin: 0;
+}
+
+.confirmButtons {
+  display: flex;
+  gap: 6px;
+}
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.footer .confirm {
+  align-self: stretch;
+  margin: 0;
+}
+
+/* ---------- The "⋯" menu ---------- */
+
+.menu {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  max-width: min(300px, calc(100vw - 16px));
+  max-height: min(360px, calc(100dvh - 16px));
+  padding: 4px;
+  overflow-y: auto;
+  border: var(--glass-border);
+  border-radius: var(--radius-s);
+  background: #1c1c20;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.55);
+  /* It grows from the corner of its button (RowMenu sets which). */
+  animation: var(--motion-pop-in);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menuItem svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.menuItem:hover:not(:disabled),
+.menuItem:focus-visible {
+  background: rgb(255 255 255 / 0.08);
+  outline: none;
+}
+
+.menuItem:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.menuItem[data-danger],
+.menuItem[data-danger] svg {
+  color: var(--color-danger);
+}
+
+.menuItem[data-back] {
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.menuLabel {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Phone ---------- */
+
+@media (pointer: coarse) {
+  .grip {
+    height: var(--touch);
+  }
+
+  .iconButton {
+    width: 40px;
+    height: 40px;
+  }
+
+  .menuItem {
+    min-height: var(--touch);
+  }
+}
+
+@media (max-width: 599px) {
+  .row {
+    grid-template-columns: auto 26px 56px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .grip {
+    width: 24px;
+  }
+
+  .number {
+    width: 26px;
+    height: 26px;
+  }
+
+  .body {
+    padding: 0 4px 6px;
+  }
+
+  .head {
+    padding: 6px 4px 6px 2px;
+  }
+}
+
+@media (max-width: 399px) {
+  .row {
+    grid-template-columns: auto 26px 48px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+}
+
+/* ---------- Saving, quietly ---------- */
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 550;
+  opacity: 0;
+  translate: 0 2px;
+  transition:
+    opacity var(--duration-normal) var(--ease-out),
+    translate var(--duration-normal) var(--ease-out),
+    color var(--duration-normal) var(--ease-out);
+}
+
+.status[data-state="saving"],
+.status[data-state="saved"] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.status[data-state="saved"] {
+  color: var(--color-success);
+}
+
+.status[data-state="saved"] svg {
+  animation: var(--motion-pop-in);
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: breathe 1s var(--ease-in-out) infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statusDot {
+    animation: none;
+  }
+}

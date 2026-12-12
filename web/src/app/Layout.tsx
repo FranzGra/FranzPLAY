@@ -31,7 +31,7 @@ function sideLinks(me: number) {
     { to: "/cronologia", label: "Cronologia", icon: "history" },
     { to: "/mi-piace", label: "Mi piace", icon: "like" },
     { to: "/condivisi", label: "Condivisi con te", icon: "share" },
-    { to: "/categorie", label: "Categorie", icon: "categories" },
+    { to: "/libreria", label: "Libreria", icon: "library" },
     { to: `/canale/${me}`, label: "Il mio canale", icon: "channel" },
   ] as const;
 }
@@ -41,7 +41,7 @@ function sideLinks(me: number) {
 // and the administration open from the Profile page, for instance.
 const tabs = [
   { to: "/", label: "Home", icon: "home", also: ["/cerca"] },
-  { to: "/categorie", label: "Categorie", icon: "categories", also: [] },
+  { to: "/libreria", label: "Libreria", icon: "library", also: ["/corso", "/set", "/categorie"] },
   { to: "/playlist", label: "Playlist", icon: "playlist", also: ["/mi-piace", "/condivisi"] },
   {
     to: "/profilo",
@@ -50,6 +50,12 @@ const tabs = [
     also: ["/cronologia", "/carica", "/admin"],
   },
 ] as const;
+
+// inLibrary says a page belongs to the Libreria without being one of its
+// views: a course, a set.
+function inLibrary(path: string): boolean {
+  return /^\/(corso|set)\//.test(path);
+}
 
 // tabFor says which tab of the phone bar a page belongs to: its index, or
 // null for a page of no tab, like a video.
@@ -163,7 +169,17 @@ export function Layout() {
             data-open={(drawer && menu.open) || undefined}
           >
             {sideLinks(account.id).map((link) => (
-              <NavLink key={link.to} to={link.to} end className={styles.sideLink}>
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.to !== "/libreria"}
+                // The Libreria stays lit on its courses and sets too.
+                className={({ isActive }) =>
+                  link.to === "/libreria" && !isActive && inLibrary(pathname)
+                    ? `${styles.sideLink} ${styles.sideLinkLit}`
+                    : styles.sideLink
+                }
+              >
                 <Icon name={link.icon} size={20} />
                 {link.label}
               </NavLink>

@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 import type { Video } from "../../api/videos";
 import { EmptyState } from "../../components/EmptyState";
 import type { VideoListState } from "./useVideoList";
-import { VideoCard } from "./VideoCard";
+import { type Place, VideoCard } from "./VideoCard";
 import styles from "./VideoGrid.module.css";
 
 type VideoGridProps = {
@@ -12,11 +12,13 @@ type VideoGridProps = {
   empty: { title: string; text: string };
   // below adds something under a card, like the public link on my channel.
   below?: (video: Video) => ReactNode;
+  // place says on each card the course or set its video is in (the Home).
+  place?: Place;
 };
 
 // VideoGrid shows a list of videos as a grid of cards, with a button to
 // see more when there are more.
-export function VideoGrid({ state, onMore, label, empty, below }: VideoGridProps) {
+export function VideoGrid({ state, onMore, label, empty, below, place }: VideoGridProps) {
   // The same "now" for every card, so they all agree on what "today" is.
   const [now] = useState(() => new Date());
 
@@ -46,7 +48,7 @@ export function VideoGrid({ state, onMore, label, empty, below }: VideoGridProps
           <ul className={`stagger ${styles.grid}`} aria-label={label}>
             {state.videos.map((video) => (
               <li key={video.id}>
-                <VideoCard video={video} now={now} />
+                <VideoCard video={video} now={now} place={place} />
                 {below?.(video)}
               </li>
             ))}

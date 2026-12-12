@@ -15,7 +15,7 @@ describe("categories", () => {
       },
     });
     const link = await screen.findByRole("link", { name: /Gite & mare/ });
-    expect(link).toHaveAttribute("href", "/categorie/Gite%20%26%20mare");
+    expect(link).toHaveAttribute("href", "/libreria/categorie/Gite%20%26%20mare");
     expect(within(link).getByText("3 video")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Scuola/ })).toBeInTheDocument();
   });
@@ -124,11 +124,11 @@ describe("categories", () => {
       "GET /api/videos": { body: { videos: [], total: 0 } },
     });
     await screen.findByRole("heading", { level: 1, name: "Scuola" });
-    // The menu has a Categorie link too: the way back is the pill one.
+    // The way back is the pill one.
     const back = screen
       .getAllByRole("link", { name: "Categorie" })
       .find((l) => l.classList.contains("glass"));
-    expect(back).toHaveAttribute("href", "/categorie");
+    expect(back).toHaveAttribute("href", "/libreria");
     expect(back?.querySelector("svg")).not.toBeNull();
   });
 

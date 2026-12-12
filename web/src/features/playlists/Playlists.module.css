@@ -287,3 +287,58 @@
   padding: 0;
   list-style: none;
 }
+
+/* My own list, put in order by hand: the cards stand apart as in the
+   plain list. */
+.sortable {
+  gap: 16px;
+}
+
+/* The two parts of the lists page: "Di sistema", then "Le tue playlist",
+   each with its title and, on its right, its button. */
+.part + .part {
+  margin-top: 40px;
+}
+
+.partTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0 0 16px;
+}
+
+.partTitle {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--color-accent);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+/* With no list of mine yet: one short line that says how to make one. */
+.mineEmpty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-m);
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.mineEmpty svg {
+  flex: none;
+  color: var(--color-accent-light);
+}
+
+.mineEmpty strong {
+  color: var(--color-text);
+}

@@ -82,12 +82,22 @@
   --motion-bounce: bounce 520ms var(--ease-out);
   /* An icon that turns into another (play and pause). */
   --motion-swap-in: swap-in var(--duration-normal) var(--ease-spring) both;
+  /* Putting things in order by hand (lib/drag.ts, lib/useFlip.ts): the
+     others slide aside, the one picked up lifts and later lands in its
+     place. Read by the code too, so they stay in milliseconds. */
+  --duration-slide: 200ms;
+  --duration-land: 240ms;
+  --lift-scale: 1.02;
+  --shadow-lifted:
+    0 1px 2px rgb(0 0 0 / 0.4), 0 14px 36px rgb(0 0 0 / 0.55),
+    0 0 0 1px rgb(var(--color-accent-rgb) / 0.55);
 
   --header-height: 72px;
   --tabbar-height: 68px;
   /* The side menu on the left, and the side panels that open on the right
      (Personalizza on the Home), are as wide. */
   --sidebar-width: 248px;
+  --home-panel-width: 360px; /* Personalizza of the Home, on the right */
   --touch: 44px;
 }
 
@@ -450,5 +460,88 @@ input {
     --motion-drop-out: none;
     --motion-bounce: none;
     --motion-swap-in: none;
+    --duration-slide: 0ms;
+    --duration-land: 0ms;
+    --lift-scale: 1;
   }
+}
+
+/* ---------- Putting things in order by hand (lib/drag.ts) ---------- */
+
+/* While something is dragged the whole page shows the closed hand, and no
+   word gets selected by mistake. */
+:root[data-dragging],
+:root[data-dragging] * {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The thing picked up: a copy of it, floating above everything under the
+   pointer, a little bigger and with a deep shadow. Landing, it settles. */
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-lifted);
+  scale: var(--lift-scale);
+  pointer-events: none;
+  will-change: transform;
+  animation: lift var(--duration-normal) var(--ease-out) both;
+  transition:
+    scale var(--duration-land) var(--ease-out),
+    box-shadow var(--duration-land) var(--ease-out);
+}
+
+.drag-ghost[data-landing] {
+  scale: 1;
+  box-shadow: 0 0 0 1px rgb(var(--color-accent-rgb) / 0);
+}
+
+@keyframes lift {
+  from {
+    scale: 1;
+    box-shadow: 0 0 0 1px rgb(var(--color-accent-rgb) / 0);
+  }
+}
+
+/* The rows under the pointer do not light up while something passes. */
+:root[data-dragging] [data-sortable] {
+  pointer-events: none;
+}
+
+/* Its place in the list, while it is away: an empty slot with a dashed
+   edge, where it will land. */
+[data-sortable][data-dragging],
+[data-landing]:not(.drag-ghost) {
+  background: rgb(var(--color-accent-rgb) / 0.06);
+  box-shadow: none;
+  outline: 1.5px dashed rgb(var(--color-accent-rgb) / 0.5);
+  outline-offset: -1.5px;
+}
+
+[data-sortable][data-dragging] > *,
+[data-landing]:not(.drag-ghost) > * {
+  visibility: hidden;
+}
+
+/* The handles: a finger resting on one picks the thing up, so the phone
+   must not open its own menu or select words there. */
+[data-grip] {
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Its handle shows it is held. */
+.drag-ghost [data-grip] {
+  opacity: 1;
+  color: var(--color-accent-light);
+}
+
+/* What changes with the place (a lesson's number) waits for the landing. */
+.drag-ghost [data-drag-hide] {
+  visibility: hidden;
 }

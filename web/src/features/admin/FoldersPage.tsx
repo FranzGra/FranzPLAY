@@ -10,6 +10,7 @@ import {
 import { Icon } from "../../components/Icon";
 import { BusyRing } from "../../components/ProgressBar";
 import { formatSince } from "../../lib/format";
+import { FolderCourses } from "./FolderCourses";
 import pages from "./Pages.module.css";
 import { ShortVideosForm } from "./ShortVideosForm";
 import { Card, Chip, Empty, Loading, PageHeader, Unavailable, ui } from "./ui";
@@ -137,6 +138,7 @@ export function FoldersPage() {
               ))}
             </ul>
           </Card>
+          <FolderCourses />
         </div>
         <div className={`${ui.span4} ${ui.stack}`}>
           {library.lastScan && <LastCheck scan={library.lastScan} />}

@@ -1,0 +1,938 @@
+/* The Libreria: categories, courses and sets, with their pages. */
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+/* The views of the Libreria: one pill each, the chosen one lit. They
+   scroll sideways on a phone, should more views come (the Reels). */
+.views {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0 0 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.views a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.views a:hover {
+  background: var(--glass-bg-strong);
+  color: var(--color-text);
+}
+
+.views a[aria-current="page"] {
+  border-color: transparent;
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.views small {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 20px;
+}
+
+.lead {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Buttons, as on the playlists. */
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.action:hover:not(:disabled),
+.action[aria-pressed="true"],
+.action[aria-expanded="true"] {
+  background: var(--glass-bg-strong);
+}
+
+.action[aria-pressed="true"] {
+  border-color: rgb(var(--color-accent-rgb) / 0.6);
+}
+
+.action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.small {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.danger {
+  border-color: transparent;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--color-danger-bg);
+  filter: brightness(1.3);
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.primary:disabled {
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.problem {
+  margin: 0 0 16px;
+  color: var(--color-danger);
+  font-size: 14px;
+}
+
+.placeholder {
+  height: 280px;
+  border-radius: var(--radius-l);
+  background: var(--color-surface);
+}
+
+/* The way back, and the sets around a set. */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.crumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--color-text-muted);
+}
+
+.crumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.crumbs a:hover {
+  background: var(--glass-bg-strong);
+}
+
+.crumbs [aria-current="page"] {
+  padding: 0 10px;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Cards of courses and sets ---------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 28px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  color: var(--color-text);
+}
+
+.card:hover {
+  color: var(--color-text);
+}
+
+.cover {
+  --band-width: 34%;
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border-radius: var(--card-radius, var(--radius-m));
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border);
+  color: var(--color-text-muted);
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.noCover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding-right: var(--band-width);
+  background:
+    radial-gradient(circle at 20% 15%, rgb(var(--color-accent-rgb) / 0.22), transparent 60%),
+    linear-gradient(135deg, var(--color-surface-raised), var(--color-surface));
+}
+
+.band {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: var(--band-width);
+  border-left: 1px solid rgb(255 255 255 / 0.08);
+  background: rgb(0 0 0 / 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.band strong {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* How far I got, along the bottom of the cover. */
+.coverBar {
+  position: absolute;
+  right: var(--band-width);
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: rgb(255 255 255 / 0.18);
+}
+
+.coverBar span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transform-origin: left center;
+  animation: fill-in 720ms var(--ease-out) 200ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverBar span {
+    animation: none;
+  }
+}
+
+.cardName {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cardMeta {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.cardMeta strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* ---------- The top of a course or set ---------- */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 20px 32px;
+  margin: 0 0 28px;
+  padding: 28px;
+  border-radius: var(--radius-l);
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+/* The course's cover, blown up and blurred, gives the band its colors. */
+.heroBackdrop {
+  position: absolute;
+  inset: -48px;
+  z-index: -2;
+  width: calc(100% + 96px);
+  height: calc(100% + 96px);
+  object-fit: cover;
+  filter: blur(40px) saturate(1.3);
+  opacity: 0.55;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.25));
+  pointer-events: none;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  max-width: 64ch;
+  margin: 10px 0 0;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.facts {
+  margin: 10px 0 0;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 14px;
+}
+
+/* The block with how far I got and the big button. */
+.resume {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 260px;
+}
+
+.progressText {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.progressText span {
+  color: rgb(255 255 255 / 0.7);
+  font-weight: 500;
+}
+
+@media (max-width: 799px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+  }
+
+  .title {
+    font-size: 26px;
+  }
+
+  .resume {
+    min-width: 0;
+  }
+}
+
+/* ---------- Lessons ---------- */
+
+.section {
+  margin: 0 0 28px;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.sectionCount {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson {
+  display: grid;
+  grid-template-columns: 40px 120px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 8px 14px 8px 8px;
+  border-radius: var(--radius-m);
+  color: var(--color-text);
+}
+
+.lesson:hover {
+  background: var(--glass-bg-strong);
+  color: var(--color-text);
+}
+
+.lesson[aria-current="true"] {
+  background: rgb(var(--color-accent-rgb) / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(var(--color-accent-rgb) / 0.4);
+}
+
+/* The lesson's number, or a tick once it is finished. */
+.number {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  justify-self: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson[data-finished] .number {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+/* The tick of a finished lesson pops in, once, as the list appears. */
+.lesson[data-finished] .number svg {
+  animation: var(--motion-pop-in);
+  animation-delay: 120ms;
+}
+
+/* The course's progress fills from the left as the page opens. */
+.courseBar > span {
+  transform-origin: left center;
+  animation: fill-in 720ms var(--ease-out) 120ms both;
+}
+
+@keyframes fill-in {
+  from {
+    scale: 0 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .courseBar > span {
+    animation: none;
+  }
+}
+
+.thumb {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-s);
+  background: var(--color-surface-raised);
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbBar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: rgb(255 255 255 / 0.2);
+}
+
+.thumbBar span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.lessonText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lessonTitle {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lessonMeta {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.lessonMeta[data-done] {
+  color: var(--color-success);
+}
+
+.lessonSide {
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 599px) {
+  .lesson {
+    grid-template-columns: 32px 88px minmax(0, 1fr);
+    gap: 10px;
+    padding-right: 8px;
+  }
+
+  .lessonSide {
+    display: none;
+  }
+
+  .number {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- Managing ---------- */
+
+.manage {
+  margin: 0 0 24px;
+  padding: 18px;
+  border-radius: var(--radius-l);
+}
+
+.manageTitle {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.manageHint {
+  margin: 0 0 14px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+  margin: 0 0 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field input,
+.field textarea,
+.field select {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  background: rgb(0 0 0 / 0.25);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.field textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  border-color: var(--color-accent);
+  outline: none;
+}
+
+/* A row being arranged: the lesson or video, then its buttons. */
+.editRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 60px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: rgb(255 255 255 / 0.02);
+}
+
+.editMain {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.editMain .thumb {
+  flex: none;
+  width: 88px;
+}
+
+.editTitle {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius-m);
+  background: var(--color-danger-bg);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.confirm[data-quiet] {
+  background: var(--glass-bg-strong);
+}
+
+.confirm p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+/* ---------- The window to add videos ---------- */
+
+.dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 48px));
+  margin: auto;
+  padding: 0;
+  border: var(--glass-border);
+  border-radius: var(--radius-l);
+  background: #141417;
+  color: var(--color-text);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.6);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 16px 12px 20px;
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--glass-bg-strong);
+  color: var(--color-text);
+}
+
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 0 20px 20px;
+  overflow-y: auto;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+}
+
+.picks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 10px 6px 6px;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pick:hover:not(:disabled) {
+  background: var(--glass-bg-strong);
+}
+
+.pick:disabled {
+  cursor: default;
+}
+
+.pick .thumb {
+  flex: none;
+  width: 80px;
+}
+
+.pickText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pickTitle {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pickMeta {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.pickState {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.pick[data-done] .pickState {
+  color: var(--color-success);
+}
+
+/* On a phone the window takes the whole screen. */
+@media (max-width: 599px) {
+  .dialog {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+
+  .dialogBody {
+    padding: 0 16px 16px;
+  }
+}
+
+/* On a phone the rows being arranged keep room for the title: smaller
+   cover, less padding around, at most three lines of title. */
+@media (max-width: 599px) {
+  .manage {
+    padding: 14px 12px;
+  }
+
+  .editRow {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .editMain {
+    flex-basis: 100%;
+    gap: 10px;
+  }
+
+  .editMain .thumb {
+    width: 64px;
+  }
+
+  .editTitle {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow-wrap: break-word;
+  }
+}

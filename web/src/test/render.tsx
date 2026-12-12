@@ -74,6 +74,12 @@ function json(body: unknown, status = 200): Response {
 export const emptyLibrary: Routes = {
   "GET /api/videos": { body: { videos: [], total: 0 } },
   "GET /api/categories": { body: [] },
+  "GET /api/collections": { body: [] },
+  "GET /api/collections/up-next": { body: [] },
+  "GET /api/admin/course-folders": { body: [] },
+  "GET /api/collections/overview": {
+    body: { categories: [], courses: [], sets: [], canCreate: true },
+  },
   "GET /api/continue": { body: [] },
   "GET /api/home": { body: { closed: [], look: { columns: 0, size: 3, sections: "one" } } },
   "GET /api/health": { body: { status: "ok", version: "test" } },

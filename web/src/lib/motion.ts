@@ -10,6 +10,35 @@ export function lessMotion(): boolean {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
+// cssMs reads a duration token of styles/global.css ("200ms") as a number,
+// for the moves the code makes; fallback when it cannot be read.
+export function cssMs(name: string, fallback: number): number {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const ms = value.endsWith("ms") ? Number.parseFloat(value) : Number.parseFloat(value) * 1000;
+  return Number.isFinite(ms) ? ms : fallback;
+}
+
+// collapse folds an item away (it fades and its height closes), so the
+// ones below move up softly instead of jumping. Once done it answers a
+// way to bring the item back, for when the server says no.
+export async function collapse(item: Element | null): Promise<() => void> {
+  if (!canAnimate(item)) return () => {};
+  item.inert = true;
+  const height = item.getBoundingClientRect().height;
+  const out = item.animate(
+    [
+      { opacity: 1, height: `${height}px`, overflow: "hidden" },
+      { opacity: 0, height: "0px", marginTop: "0px", marginBottom: "0px", overflow: "hidden" },
+    ],
+    { duration: cssMs("--duration-normal", 220), easing: easeOut, fill: "forwards" },
+  );
+  await out.finished.catch(() => {});
+  return () => {
+    out.cancel();
+    item.inert = false;
+  };
+}
+
 function canAnimate(element: Element | null): element is HTMLElement {
   return element instanceof HTMLElement && typeof element.animate === "function" && !lessMotion();
 }

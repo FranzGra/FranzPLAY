@@ -28,7 +28,7 @@ export function LikedRow({ fold }: { fold?: Fold }) {
     <VideoRow title="Ti piacciono" icon="like" fold={fold} more="/mi-piace">
       {videos.map((video) => (
         <li key={video.id}>
-          <VideoCard video={video} now={now} />
+          <VideoCard video={video} now={now} place="progress" />
         </li>
       ))}
     </VideoRow>

@@ -1,96 +1,144 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  defaultHomeLook,
+  defaultHomeLayout,
   fetchHomeLayout,
+  type HomeLayout,
   type HomeLook,
   type HomeRow,
+  resetHome,
   setHomeLook,
   setRowOpen,
+  setRowOrder,
 } from "../../api/home";
 
 // Fold is what a row needs to open and close.
 export type Fold = { open: boolean; onToggle: () => void };
 
-type State = { kind: "loading" } | { kind: "ready"; closed: HomeRow[]; look: HomeLook };
+type State = { kind: "loading" } | { kind: "ready"; layout: HomeLayout };
 
-// lookSaveDelay is how long the Home waits after the last change of the
-// look before keeping it: a slider sends many changes while it moves.
-const lookSaveDelay = 500;
+// saveDelay is how long the Home waits after the last change of the look
+// or of the order before keeping it: a slider or a drag sends many
+// changes in a row.
+const saveDelay = 500;
 
-// useHomeLayout loads which rows the person closed and how they like the
-// cards. Until it is known the rows wait, so a closed row does not flash
-// open. If it does not load, every row is open with the usual cards: the
-// Home still works.
+// useHomeLayout loads how the person arranged the Home: the order of the
+// rows, which are hidden or closed, how the cards look. Until it is known
+// the rows wait, so a closed or hidden row does not flash. If it does not
+// load, the Home is the usual one: it still works.
+//
+// Every change shows at once; the server keeps it (the look and the order
+// a moment after the last change). If the server cannot, the Home stays
+// as chosen for now and the next visit shows it as before.
 export function useHomeLayout() {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
     const controller = new AbortController();
     fetchHomeLayout(controller.signal)
-      .then(({ closed, look }) => setState({ kind: "ready", closed, look }))
+      .then((layout) => setState({ kind: "ready", layout }))
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         console.error(error);
-        setState({ kind: "ready", closed: [], look: defaultHomeLook });
+        setState({ kind: "ready", layout: defaultHomeLayout });
       });
     return () => controller.abort();
   }, []);
 
-  const fold = useCallback(
-    (row: HomeRow): Fold => {
-      const closed = state.kind === "ready" && state.closed.includes(row);
-      return {
-        open: !closed,
-        onToggle: () => {
-          // The row moves at once; the server keeps the choice. If it
-          // cannot, the row stays as chosen for now and the next visit
-          // shows it as before.
-          setState((s) =>
-            s.kind !== "ready"
-              ? s
-              : {
-                  ...s,
-                  closed: closed ? s.closed.filter((r) => r !== row) : [...s.closed, row],
-                },
-          );
-          setRowOpen(row, closed).catch((error: unknown) => console.error(error));
-        },
-      };
+  const change = useCallback((part: (l: HomeLayout) => Partial<HomeLayout>) => {
+    setState((s) =>
+      s.kind === "ready" ? { kind: "ready", layout: { ...s.layout, ...part(s.layout) } } : s,
+    );
+  }, []);
+
+  const setOpen = useCallback(
+    (row: HomeRow, open: boolean) => {
+      change((l) => ({
+        closed: open
+          ? l.closed.filter((r) => r !== row)
+          : [...l.closed.filter((r) => r !== row), row],
+      }));
+      setRowOpen(row, open).catch((error: unknown) => console.error(error));
     },
-    [state],
+    [change],
   );
 
-  const setLook = useLookSaver(setState);
+  const layout = state.kind === "ready" ? state.layout : defaultHomeLayout;
+
+  const fold = useCallback(
+    (row: HomeRow): Fold => {
+      const open = !layout.closed.includes(row);
+      return { open, onToggle: () => setOpen(row, !open) };
+    },
+    [layout.closed, setOpen],
+  );
+
+  const saveLook = useLater<HomeLook>(setHomeLook);
+  const setLook = useCallback(
+    (look: HomeLook) => {
+      change(() => ({ look }));
+      saveLook(look);
+    },
+    [change, saveLook],
+  );
+
+  const saveOrder = useLater<{ order: HomeRow[]; hidden: HomeRow[] }>((a) =>
+    setRowOrder(a.order, a.hidden),
+  );
+  const setArrangement = useCallback(
+    (order: HomeRow[], hidden: HomeRow[]) => {
+      change(() => ({ order, hidden }));
+      saveOrder({ order, hidden });
+    },
+    [change, saveOrder],
+  );
+
+  const reset = useCallback(() => {
+    // What waits to be kept is dropped: the usual Home wins.
+    saveLook.cancel();
+    saveOrder.cancel();
+    change(() => defaultHomeLayout);
+    resetHome().catch((error: unknown) => console.error(error));
+  }, [change, saveLook, saveOrder]);
 
   return {
     ready: state.kind === "ready",
-    look: state.kind === "ready" ? state.look : defaultHomeLook,
+    layout,
+    look: layout.look,
     fold,
+    setOpen,
     setLook,
+    setArrangement,
+    reset,
   };
 }
 
-// useLookSaver changes the look at once and keeps it on the server a
-// moment after the last change. Leaving the Home keeps what is waiting.
-function useLookSaver(setState: (change: (s: State) => State) => void) {
-  const waiting = useRef<{ look: HomeLook; timer: ReturnType<typeof setTimeout> } | null>(null);
+// useLater keeps a value on the server a moment after the last change.
+// Leaving the Home keeps what is waiting; cancel drops it.
+function useLater<T>(keep: (value: T) => Promise<unknown>) {
+  const waiting = useRef<{ value: T; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const keepRef = useRef(keep);
+  keepRef.current = keep;
 
-  const save = useCallback(() => {
+  const flush = useCallback(() => {
     const w = waiting.current;
     if (!w) return;
     clearTimeout(w.timer);
     waiting.current = null;
-    setHomeLook(w.look).catch((error: unknown) => console.error(error));
+    keepRef.current(w.value).catch((error: unknown) => console.error(error));
   }, []);
 
-  useEffect(() => save, [save]);
+  useEffect(() => flush, [flush]);
 
-  return useCallback(
-    (look: HomeLook) => {
-      setState((s) => (s.kind === "ready" ? { ...s, look } : s));
+  const [later] = useState(() => {
+    const fn = (value: T) => {
       if (waiting.current) clearTimeout(waiting.current.timer);
-      waiting.current = { look, timer: setTimeout(save, lookSaveDelay) };
-    },
-    [save, setState],
-  );
+      waiting.current = { value, timer: setTimeout(flush, saveDelay) };
+    };
+    fn.cancel = () => {
+      if (waiting.current) clearTimeout(waiting.current.timer);
+      waiting.current = null;
+    };
+    return fn;
+  });
+  return later;
 }

@@ -18,6 +18,17 @@ type Video struct {
 	Title    string
 	Category string // "" = none
 	AddedAt  int64  // Unix seconds: among equals, the newer comes first
+	// InCourse says the video is a lesson of a course (decision 0026): out
+	// of its course it makes little sense, so "Potrebbe piacerti" leaves
+	// it out, but for the first lesson of a course the person has not
+	// started (decision 0028). The videos of a set stay.
+	InCourse bool
+	// FirstLesson says the video is the first lesson of its course.
+	FirstLesson bool
+	// Collection is the course or set the video is in, 0 = none. Beside
+	// the player that course or set is already listed in full, so "Da
+	// guardare dopo" leaves out its other videos.
+	Collection int64
 }
 
 // Reason says why a video is suggested. The interface turns it into words.
@@ -68,7 +79,7 @@ func Similar(of Video, all []Video, together map[int64]int, finished map[int64]b
 	}
 	list := make([]scored, 0, len(all))
 	for _, v := range all {
-		if v.ID == of.ID {
+		if v.ID == of.ID || (of.Collection != 0 && v.Collection == of.Collection) {
 			continue
 		}
 		people := min(together[v.ID], maxPeople) * personPoints
@@ -117,7 +128,15 @@ type Taste struct {
 	// Known are the videos the person started, finished or liked: they
 	// are not suggested again.
 	Known map[int64]bool
+	// Watched are the videos the person started or finished: a course
+	// with one of them is started.
+	Watched map[int64]bool
 }
+
+// latestRow is how many videos the Home's "Ultimi arrivati" shows (the
+// interface's LatestRow): the first lesson of a course already there is
+// not suggested again in the row below.
+const latestRow = 12
 
 // ForYou returns up to limit videos the person may like, best first:
 // videos of the categories they watch and like, and videos the others
@@ -130,9 +149,16 @@ func ForYou(all []Video, taste Taste, others map[int64]int, limit int) []Pick {
 		pick   Pick
 		points int
 	}
+	started := map[int64]bool{}
+	for _, v := range all {
+		if v.InCourse && taste.Watched[v.ID] {
+			started[v.Collection] = true
+		}
+	}
+	latest := newestOnHome(all, started, latestRow)
 	var list []scored
 	for _, v := range all {
-		if taste.Known[v.ID] {
+		if taste.Known[v.ID] || (v.InCourse && (!v.FirstLesson || started[v.Collection] || latest[v.ID])) {
 			continue
 		}
 		liked := 0
@@ -155,6 +181,24 @@ func ForYou(all []Video, taste Taste, others map[int64]int, limit int) []Pick {
 	out := make([]Pick, 0, min(limit, len(list)))
 	for _, s := range list[:min(limit, len(list))] {
 		out = append(out, s.pick)
+	}
+	return out
+}
+
+// newestOnHome returns the n newest videos the Home shows, as its row
+// "Ultimi arrivati" does: of a course only the first lesson, while the
+// person has not started it (started).
+func newestOnHome(all []Video, started map[int64]bool, n int) map[int64]bool {
+	var shown []Video
+	for _, v := range all {
+		if !v.InCourse || (v.FirstLesson && !started[v.Collection]) {
+			shown = append(shown, v)
+		}
+	}
+	slices.SortFunc(shown, newerFirst)
+	out := make(map[int64]bool, n)
+	for _, v := range shown[:min(n, len(shown))] {
+		out[v.ID] = true
 	}
 	return out
 }

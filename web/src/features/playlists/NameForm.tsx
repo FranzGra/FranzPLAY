@@ -2,15 +2,20 @@ import { type FormEvent, useState } from "react";
 import { maxNameLength } from "../../api/playlists";
 import styles from "./Playlists.module.css";
 
-// NameForm asks for the name of a list, to make it or rename it.
+// NameForm asks for a name, to make or rename something: a list, a
+// course, a set, a section.
 export function NameForm({
   initial = "",
+  label = "Nome della playlist",
+  max = maxNameLength,
   submit,
   failure,
   onSubmit,
   onCancel,
 }: {
   initial?: string;
+  label?: string; // what the name is: "Nome del corso"
+  max?: number;
   submit: string;
   failure: string;
   onSubmit: (name: string) => Promise<void>;
@@ -38,10 +43,10 @@ export function NameForm({
     <form className={styles.nameForm} onSubmit={send}>
       <input
         className={styles.nameInput}
-        aria-label="Nome della playlist"
-        placeholder="Nome della playlist"
+        aria-label={label}
+        placeholder={label}
         value={name}
-        maxLength={maxNameLength}
+        maxLength={max}
         // biome-ignore lint/a11y/noAutofocus: the person just asked to type a name
         autoFocus
         onChange={(e) => setName(e.target.value)}

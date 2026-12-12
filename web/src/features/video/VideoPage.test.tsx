@@ -84,7 +84,7 @@ describe("video page", () => {
     expect(document.querySelector("video")).toHaveAttribute("src", "/api/videos/7/stream");
     expect(screen.getByRole("link", { name: "Vacanze" })).toHaveAttribute(
       "href",
-      "/categorie/Vacanze",
+      "/libreria/categorie/Vacanze",
     );
     expect(screen.getByText(/1080p · MP4/)).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "Sottotitoli (c)" })).toBeEnabled();
@@ -260,7 +260,7 @@ describe("video page", () => {
     const owner = mark.parentElement as HTMLElement;
     expect(owner).toHaveTextContent(/^CasaRossi$/);
     expect(owner.closest("a")).toBeNull();
-    expect(screen.queryByText("Libreria")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByText("Libreria")).not.toBeInTheDocument();
   });
 
   it("switches to theater mode with its button or the t key, and remembers it", async () => {

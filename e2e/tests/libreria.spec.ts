@@ -36,7 +36,7 @@ test("a video put in a folder shows up after a check of the folders", async ({ p
   await page.goto("/");
   await expect(titleOnCard(page, "Arrivo_già_pronto")).toBeVisible();
   // Its folder is a new category.
-  await page.goto("/categorie");
+  await page.goto("/libreria");
   await expect(page.getByRole("link", { name: /Nuovi_Arrivi/ })).toBeVisible();
 });
 
@@ -45,8 +45,8 @@ test("every folder with videos is a category, the folder holding folders is not"
   fresh,
 }) => {
   await enter(page, fresh.base, FRESH_ADMIN);
-  await page.goto("/categorie");
-  const main = page.getByRole("main");
+  await page.goto("/libreria");
+  const main = page.getByRole("main").getByRole("list", { name: "Categorie" });
   for (const name of ["Stagione_1", "Stagione_2", "Documentari"]) {
     await expect(main.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
   }
@@ -71,8 +71,9 @@ test("every folder with videos is a category, the folder holding folders is not"
 
 // tileBox is the size of the first category on the Categories page.
 async function tileBox(page: Page) {
-  await page.goto("/categorie");
-  const tile = page.getByRole("main").getByRole("link").first();
+  await page.goto("/libreria");
+  const list = page.getByRole("main").getByRole("list", { name: "Categorie" });
+  const tile = list.getByRole("link").first();
   await expect(tile).toBeVisible();
   const box = await tile.boundingBox();
   if (!box) throw new Error("no category on the page");

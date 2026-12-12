@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { type Playlist, playlistName } from "../../api/playlists";
-import { Icon } from "../../components/Icon";
+import { Icon, type IconName } from "../../components/Icon";
 import { formatVideos } from "../../lib/format";
 import styles from "./Playlists.module.css";
 
@@ -19,30 +19,64 @@ export function PlaylistCard({
   markPublic?: boolean;
   showOwner?: boolean;
 }) {
-  const icon = list.kind === "later" ? "clock" : "playlist";
+  const later = list.kind === "later";
   return (
-    <Link to={`/playlist/${list.id}`} className={`glow ${styles.card}`}>
+    <ListCard
+      to={`/playlist/${list.id}`}
+      name={playlistName(list)}
+      icon={later ? "clock" : "playlist"}
+      videos={list.videos}
+      cover={list.cover}
+      meta={[
+        later ? "Playlist di sistema" : "Playlist",
+        formatVideos(list.videos),
+        markPublic && list.public ? "sul tuo canale" : "",
+        markPublic && !list.public && list.sharedWith.length > 0 ? "condivisa" : "",
+        showOwner ? `di ${list.owner.name}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    />
+  );
+}
+
+// ListCard draws any list of videos the same way: a playlist, "Guarda più
+// tardi", "Mi piace", "Condivisi con te". The cover is a video of the list
+// (or, with none, a plain cover with the list's icon in the middle), the
+// band says how many videos and what kind of list.
+export function ListCard({
+  to,
+  name,
+  icon,
+  videos,
+  cover,
+  meta,
+}: {
+  to: string;
+  name: string;
+  icon: IconName;
+  videos: number;
+  cover: string | null;
+  meta: string;
+}) {
+  return (
+    <Link to={to} className={`glow ${styles.card}`} aria-label={`${name}, ${meta}`}>
       <Pile />
       <span className={styles.cover}>
-        {list.cover ? (
-          <img src={list.cover} alt="" loading="lazy" decoding="async" />
+        {cover ? (
+          <img src={cover} alt="" loading="lazy" decoding="async" />
         ) : (
           <span className={styles.noCover}>
             <Icon name={icon} size={32} />
           </span>
         )}
         <span className={styles.band}>
-          <strong>{list.videos}</strong>
+          <strong>{videos}</strong>
           <Icon name={icon} size={20} />
         </span>
       </span>
-      <span className={styles.cardName}>{playlistName(list)}</span>
-      <span className={styles.cardCount}>
-        Playlist · {formatVideos(list.videos)}
-        {markPublic && list.public && " · sul tuo canale"}
-        {markPublic && !list.public && list.sharedWith.length > 0 && " · condivisa"}
-        {showOwner && ` · di ${list.owner.name}`}
-      </span>
+      <span className={styles.cardName}>{name}</span>
+      <span className={styles.cardCount}>{meta}</span>
     </Link>
   );
 }

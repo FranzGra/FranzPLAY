@@ -71,6 +71,9 @@ type PlayerProps = {
   // settings do not offer one (for example to whoever is not logged in).
   skip?: number;
   onSkip?: (seconds: number) => void;
+  // onEnded hears that the video got to its end (not when it starts again
+  // by itself): a course page offers the next lesson.
+  onEnded?: () => void;
 };
 
 // reportEvery is how often, in seconds of video, onPosition hears the
@@ -250,6 +253,7 @@ export function Player({
   onTheater,
   skip = defaultSkip,
   onSkip,
+  onEnded,
 }: PlayerProps) {
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -912,6 +916,7 @@ export function Player({
           }
           setPlaying(false);
           tell();
+          onEnded?.();
         }}
         onTimeUpdate={(event) => {
           const v = event.currentTarget;

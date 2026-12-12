@@ -72,6 +72,7 @@ type handlers struct {
 //	DELETE /api/playlists/{id}                  delete the list (not its videos)
 //	PUT    /api/playlists/{id}/videos/{video}   add a video at the end
 //	DELETE /api/playlists/{id}/videos/{video}   take a video out
+//	PUT    /api/playlists/{id}/videos/order     {videos: [ids]}: put those videos in this order
 func Routes(db *sql.DB, lookup videos, logger *slog.Logger) func(mux *http.ServeMux) {
 	return handlers{store: store{db: db}, videos: lookup, logger: logger, now: time.Now, account: users.FromContext}.routes
 }
@@ -84,6 +85,7 @@ func (h handlers) routes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/playlists/{id}", h.change)
 	mux.HandleFunc("DELETE /api/playlists/{id}", h.remove)
 	mux.HandleFunc("PUT /api/playlists/{id}/videos/{video}", h.add)
+	mux.HandleFunc("PUT /api/playlists/{id}/videos/order", h.order)
 	mux.HandleFunc("DELETE /api/playlists/{id}/videos/{video}", h.take)
 }
 
@@ -147,7 +149,7 @@ func (h handlers) fail(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, errNotFound), errors.Is(err, errVideoNotFound):
 		status = http.StatusNotFound
-	case errors.Is(err, errBadName), errors.Is(err, sharing.ErrBadPeople),
+	case errors.Is(err, errBadName), errors.Is(err, errBadOrder), errors.Is(err, sharing.ErrBadPeople),
 		errors.Is(err, sharing.ErrUnknownPerson), errors.Is(err, sharing.ErrNotPrivate):
 		status = http.StatusBadRequest
 	case errors.Is(err, errNotYours):
@@ -440,4 +442,28 @@ func PublicLists(db *sql.DB, lookup videos) func(ctx context.Context, owner int6
 		}
 		return h.playlists(ctx, rows, false, 0)
 	}
+}
+
+type orderRequest struct {
+	Videos []int64 `json:"videos"`
+}
+
+// order puts videos of my list in the order given.
+func (h handlers) order(w http.ResponseWriter, r *http.Request) {
+	p, ok := h.mine(w, r)
+	if !ok {
+		return
+	}
+	var req orderRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 128<<10)) // up to maxVideos ids
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil || len(req.Videos) == 0 || len(req.Videos) > maxVideos {
+		respond.Error(w, r, h.logger, http.StatusBadRequest, `the request must be {"videos": [ids]}`)
+		return
+	}
+	if err := h.store.order(r.Context(), p.id, req.Videos, h.now()); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

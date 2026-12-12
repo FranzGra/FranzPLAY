@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -210,5 +211,57 @@ func TestSuggestionsNeedALogin(t *testing.T) {
 		if rec := s.get(t, 0, target); rec.Code != http.StatusUnauthorized {
 			t.Errorf("GET %s: %d, want 401", target, rec.Code)
 		}
+	}
+}
+
+// A lesson of a course makes little sense alone: "Potrebbe piacerti"
+// leaves it out. A video of a set is still suggested.
+func TestRecommendedLeavesOutTheLessonsOfACourse(t *testing.T) {
+	s := newSite(t)
+	seen := s.addVideo(t, "Mare", "Vacanze", 100)
+	lesson := s.addVideo(t, "Lezione 1", "Vacanze", 200)
+	inSet := s.addVideo(t, "Montagna", "Vacanze", 300)
+	s.like(t, giulia, seen)
+	s.exec(t, `INSERT INTO collections (id, kind, name, created_at, updated_at) VALUES (1, 'course', 'Corso', 1, 1), (2, 'set', 'Estate', 1, 1)`)
+	s.exec(t, `INSERT INTO collection_items (video_id, collection_id, position, added_at) VALUES (?, 1, 1, 1), (?, 2, 1, 1)`, lesson, inSet)
+
+	got := s.picks(t, giulia, "/api/recommended")
+	want := []answered{{inSet, YourCategory}}
+	if !slices.Equal(got, want) {
+		t.Errorf("recommended = %v, want %v", got, want)
+	}
+
+	// Out of the course, the lesson is a video like the others again.
+	s.exec(t, `DELETE FROM collection_items WHERE video_id = ?`, lesson)
+	got = s.picks(t, giulia, "/api/recommended")
+	want = []answered{{inSet, YourCategory}, {lesson, YourCategory}}
+	if !slices.Equal(got, want) {
+		t.Errorf("recommended after leaving the course = %v, want %v", got, want)
+	}
+}
+
+// Beside the player a course or set lists its videos already: "Da
+// guardare dopo" leaves them out, and keeps the videos of other ones.
+func TestSimilarLeavesOutTheVideosOfTheSameCollection(t *testing.T) {
+	s := newSite(t)
+	first := s.addVideo(t, "Alfa", "Corsi", 100)
+	second := s.addVideo(t, "Beta", "Corsi", 200)
+	other := s.addVideo(t, "Gamma", "Corsi", 300)
+	single := s.addVideo(t, "Delta", "Corsi", 400)
+	s.exec(t, `INSERT INTO collections (id, kind, name, created_at, updated_at) VALUES (1, 'course', 'Corso', 1, 1), (2, 'course', 'Altro', 1, 1)`)
+	s.exec(t, `INSERT INTO collection_items (video_id, collection_id, position, added_at) VALUES (?, 1, 1, 1), (?, 1, 2, 1), (?, 2, 1, 1)`, first, second, other)
+
+	target := fmt.Sprintf("/api/videos/%d/similar", first)
+	got := s.picks(t, giulia, target)
+	want := []answered{{single, SameCategory}, {other, SameCategory}}
+	if !slices.Equal(got, want) {
+		t.Errorf("similar in a course = %v, want %v", got, want)
+	}
+
+	// A video in no course or set still sees the lessons.
+	got = s.picks(t, giulia, fmt.Sprintf("/api/videos/%d/similar", single))
+	want = []answered{{other, SameCategory}, {second, SameCategory}, {first, SameCategory}}
+	if !slices.Equal(got, want) {
+		t.Errorf("similar of a single video = %v, want %v", got, want)
 	}
 }

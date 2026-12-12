@@ -1,0 +1,98 @@
+/* A list put in order by hand: a handle at the left of each item. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  border-radius: var(--radius-m);
+}
+
+.handle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.grip {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: var(--touch);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: grab;
+  /* A finger passing over it scrolls the page; resting on it, it drags
+     (lib/drag.ts). */
+  touch-action: manipulation;
+}
+
+.grip:hover {
+  background: var(--glass-bg-strong);
+  color: var(--color-text);
+}
+
+.arrows {
+  display: flex;
+  flex-direction: column;
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.arrow:hover:not(:disabled) {
+  background: var(--glass-bg-strong);
+  color: var(--color-text);
+}
+
+.arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* On a narrow screen the handle takes less room from the item. */
+@media (max-width: 599px) {
+  .item {
+    gap: 4px;
+  }
+
+  .grip {
+    width: 28px;
+  }
+}
+
+/* On a phone the finger is big: the arrows sit side by side, taller. */
+@media (pointer: coarse) {
+  .arrows {
+    flex-direction: row;
+  }
+
+  .arrow {
+    height: var(--touch);
+  }
+}

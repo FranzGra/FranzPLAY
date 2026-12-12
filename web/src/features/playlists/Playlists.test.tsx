@@ -47,7 +47,7 @@ describe("playlists page", () => {
     expect(
       within(links[2] as HTMLElement).getByText("Playlist · 2 video · sul tuo canale"),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Per fare una playlist/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ancora nessuna playlist/)).not.toBeInTheDocument();
   });
 
   it("makes a new list", async () => {
@@ -59,7 +59,7 @@ describe("playlists page", () => {
         body: { ...trips, name: "Feste", videos: 0, cover: null },
       },
     });
-    expect(await screen.findByText(/Per fare una playlist/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ancora nessuna playlist/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Nuova playlist" }));
     await user.type(screen.getByRole("textbox", { name: "Nome della playlist" }), "Feste{Enter}");
     expect(await screen.findByRole("link", { name: /Feste/ })).toHaveAttribute(
@@ -70,6 +70,38 @@ describe("playlists page", () => {
     expect(await bodyOf(server.requests.find((r) => r.method === "POST"))).toEqual({
       name: "Feste",
     });
+  });
+
+  it("puts the lists of FranzPLAY apart from mine, all drawn alike", async () => {
+    renderApp("/playlist", {
+      ...signedIn(),
+      "GET /api/playlists": { body: [{ ...later, videos: 1, cover: "/api/covers/l.jpg" }, trips] },
+      "GET /api/likes": {
+        body: { videos: [videoJSON({ id: 7, cover: "/api/covers/liked.jpg" })], total: 4 },
+      },
+      "GET /api/videos": { body: { videos: [], total: 0 } },
+    });
+    const system = await screen.findByRole("region", { name: "Di sistema" });
+    const cards = within(system).getAllByRole("link");
+    expect(cards.map((c) => c.getAttribute("href"))).toEqual([
+      "/playlist/1",
+      "/mi-piace",
+      "/condivisi",
+    ]);
+    expect(
+      await within(cards[1] as HTMLElement).findByText("Playlist di sistema · 4 video"),
+    ).toBeInTheDocument();
+    expect(cards[1]?.querySelector("img")).toHaveAttribute("src", "/api/covers/liked.jpg");
+    expect(
+      await within(cards[2] as HTMLElement).findByText("Playlist di sistema · 0 video"),
+    ).toBeInTheDocument();
+    expect(
+      within(cards[0] as HTMLElement).getByText("Playlist di sistema · 1 video"),
+    ).toBeInTheDocument();
+
+    const mine = screen.getByRole("region", { name: "Le tue playlist" });
+    expect(within(mine).getByRole("link", { name: /Gite/ })).toHaveAttribute("href", "/playlist/2");
+    expect(within(mine).getByRole("button", { name: "Nuova playlist" })).toBeInTheDocument();
   });
 });
 
@@ -96,6 +128,46 @@ describe("playlist page", () => {
     expect(await screen.findByText(/^1 video ·/)).toBeInTheDocument();
     expect(screen.queryByText("Mare 2024")).not.toBeInTheDocument();
     expect(server.lastSent()?.method).toBe("DELETE");
+  });
+
+  it("puts the videos of my list in a new order with the arrows", async () => {
+    const { user, server } = renderApp("/playlist/2", {
+      ...signedIn(),
+      "GET /api/playlists/2": { body: page },
+      "PUT /api/playlists/2/videos/order": { status: 204 },
+    });
+    expect(await screen.findByRole("heading", { level: 1, name: "Gite" })).toBeInTheDocument();
+    // The first video cannot go higher.
+    expect(screen.getByRole("button", { name: "Sposta su «Mare 2024»" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Sposta giù «Mare 2024»" }));
+    const sent = server.lastSent();
+    expect(sent?.method).toBe("PUT");
+    expect(sent?.url).toContain("/api/playlists/2/videos/order");
+    expect(await bodyOf(sent)).toEqual({ videos: [8, 7] });
+    expect(
+      within(screen.getByRole("list"))
+        .getAllByRole("heading")
+        .map((h) => h.textContent),
+    ).toEqual(["Montagna", "Mare 2024"]);
+    // At the bottom its arrow down is off: the focus goes to its handle.
+    expect(screen.getByRole("button", { name: "Sposta giù «Mare 2024»" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Sposta «Mare 2024»: trascina/ })).toHaveFocus();
+  });
+
+  it("puts the old order back when the new one cannot be saved", async () => {
+    const { user } = renderApp("/playlist/2", {
+      ...signedIn(),
+      "GET /api/playlists/2": { body: page },
+      "PUT /api/playlists/2/videos/order": { status: 500, body: { error: "boom" } },
+    });
+    await screen.findByRole("heading", { level: 1, name: "Gite" });
+    await user.click(screen.getByRole("button", { name: "Sposta giù «Mare 2024»" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("nuovo ordine");
+    expect(
+      within(screen.getByRole("list"))
+        .getAllByRole("heading")
+        .map((h) => h.textContent),
+    ).toEqual(["Mare 2024", "Montagna"]);
   });
 
   it("renames a list", async () => {

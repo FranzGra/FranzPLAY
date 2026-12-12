@@ -246,7 +246,8 @@
   background: rgb(255 255 255 / 0.04);
 }
 
-.sideLink[aria-current="page"] {
+.sideLink[aria-current="page"],
+.sideLinkLit {
   color: var(--color-text);
   background: var(--glass-bg);
   border: var(--glass-border);
@@ -280,7 +281,7 @@
   }
 
   .body:has([data-side-panel="open"]) .main {
-    padding-right: calc(var(--page-side) + var(--sidebar-width));
+    padding-right: calc(var(--page-side) + var(--home-panel-width));
   }
 }
 

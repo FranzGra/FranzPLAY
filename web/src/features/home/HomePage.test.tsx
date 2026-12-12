@@ -94,7 +94,7 @@ describe("home page", () => {
     // However many categories there are, the last chip opens all of them.
     expect(within(chips).getByRole("link", { name: /Tutte le categorie/ })).toHaveAttribute(
       "href",
-      "/categorie",
+      "/libreria",
     );
 
     await user.click(within(chips).getByRole("button", { name: "Tutti" }));

@@ -6,8 +6,11 @@ import { ADMIN, BASE, logIn, PEOPLE, settled, videos, watchErrors } from "./fran
 // under the finger and the bottom bar ends up off screen.
 const userPages = [
   "/",
-  "/categorie",
-  "/categorie/Vacanze",
+  "/libreria",
+  "/libreria/corsi",
+  "/libreria/set",
+  "/libreria/categorie/Vacanze",
+  "/categorie/Vacanze", // the old address leads to the new one
   "/cerca?q=lezione",
   "/cerca?q=giulia", // finds a person
   "/playlist",

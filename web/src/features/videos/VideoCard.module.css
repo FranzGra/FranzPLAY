@@ -162,6 +162,26 @@
   color: var(--color-text-muted);
 }
 
+/* The course or set the video is in, on the Home: in the accent, so a
+   lesson or a video of a set stands out among the single videos. */
+.place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 2px 0 0;
+  color: var(--color-accent-light);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.placeText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* How many people like it, after the other details. */
 .likes {
   display: inline-flex;

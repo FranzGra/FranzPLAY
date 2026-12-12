@@ -21,7 +21,7 @@ export function CategoryPage() {
   return (
     <>
       <p className={styles.back}>
-        <Link to="/categorie" className="glass">
+        <Link to="/libreria" className="glass">
           <Icon name="chevronLeft" size={20} />
           Categorie
         </Link>

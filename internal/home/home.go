@@ -1,6 +1,7 @@
-// Package home remembers how each person arranged their Home: which rows
-// they closed, and how they like the cards (how many in a line, how big).
-// It follows them on every device, as in the old FranzPLAY.
+// Package home remembers how each person arranged their Home: the order
+// of the rows, which they hid, which they closed, and how they like the
+// cards (how many in a line, how big). It follows them on every device,
+// as in the old FranzPLAY (decision 0027).
 package home
 
 import (
@@ -17,20 +18,24 @@ import (
 	"github.com/FranzGra/FranzPLAY/internal/users"
 )
 
-// Row is a row of the Home that can be closed.
+// Row is a row of the Home that can be put in order, hidden or closed.
 type Row string
 
 // The rows of the Home. The list is closed: the database accepts only
 // these.
 const (
 	Continue    Row = "continue"    // "Continua a guardare"
+	Courses     Row = "courses"     // "Corsi in corso"
 	Saved       Row = "saved"       // "I tuoi salvati"
 	Liked       Row = "liked"       // "Ti piacciono"
 	Recommended Row = "recommended" // "Potrebbe piacerti"
 	Latest      Row = "latest"      // "Ultimi arrivati"
 )
 
-var rows = []Row{Continue, Saved, Liked, Recommended, Latest}
+// rows are the rows in the usual order: the Home of a person who never
+// put them in order. A new row goes at the end of the list, so whoever
+// put theirs in order finds it after the others.
+var rows = []Row{Continue, Saved, Liked, Latest, Courses, Recommended}
 
 // parseRow checks a row named in an address, once, at the edge.
 func parseRow(s string) (Row, bool) {
@@ -78,6 +83,8 @@ func (l Look) check() error {
 
 // Layout is how a person arranged their Home.
 type Layout struct {
+	Order  []Row `json:"order"`  // every row, in the person's order
+	Hidden []Row `json:"hidden"` // the rows hidden; the others are in sight
 	Closed []Row `json:"closed"` // the rows closed; the others are open
 	Look   Look  `json:"look"`
 }
@@ -92,9 +99,11 @@ type handlers struct {
 
 // Routes adds the Home layout API to mux, for the logged-in person:
 //
-//	GET /api/home             {closed: [row…]}
-//	PUT /api/home/rows/{row}  {open}: open or close a row; answers the layout
-//	PUT /api/home/look        {columns, size, sections}: answers the layout
+//	GET    /api/home             {order, hidden, closed: [row…], look}
+//	PUT    /api/home/rows/{row}  {open}: open or close a row; answers the layout
+//	PUT    /api/home/order       {order, hidden: [row…]}: answers the layout
+//	PUT    /api/home/look        {columns, size, sections}: answers the layout
+//	DELETE /api/home             back to the usual Home; answers the layout
 func Routes(db *sql.DB, logger *slog.Logger) func(mux *http.ServeMux) {
 	return handlers{db: db, logger: logger, account: users.FromContext}.routes
 }
@@ -103,6 +112,8 @@ func (h handlers) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/home", h.get)
 	mux.HandleFunc("PUT /api/home/rows/{row}", h.set)
 	mux.HandleFunc("PUT /api/home/look", h.setLook)
+	mux.HandleFunc("PUT /api/home/order", h.setOrder)
+	mux.HandleFunc("DELETE /api/home", h.reset)
 }
 
 func (h handlers) get(w http.ResponseWriter, r *http.Request) {
@@ -201,7 +212,7 @@ func (h handlers) layout(ctx context.Context, userID int64) (_ Layout, err error
 		return Layout{}, fmt.Errorf("read home rows: %w", err)
 	}
 	defer func() { err = errors.Join(err, q.Close()) }()
-	l := Layout{Closed: []Row{}, Look: DefaultLook}
+	l := Layout{Order: []Row{}, Hidden: []Row{}, Closed: []Row{}, Look: DefaultLook}
 	for q.Next() {
 		var row Row
 		if err := q.Scan(&row); err != nil {
@@ -211,6 +222,9 @@ func (h handlers) layout(ctx context.Context, userID int64) (_ Layout, err error
 	}
 	if err := q.Err(); err != nil {
 		return Layout{}, fmt.Errorf("read home rows: %w", err)
+	}
+	if l.Order, l.Hidden, err = h.order(ctx, userID); err != nil {
+		return Layout{}, err
 	}
 	err = h.db.QueryRowContext(ctx, `SELECT columns, size, sections FROM home_look WHERE user_id = ?`, userID).
 		Scan(&l.Look.Columns, &l.Look.Size, &l.Look.Sections)
