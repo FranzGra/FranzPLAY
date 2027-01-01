@@ -301,9 +301,11 @@ func (c *Converter) soundCodecs(ctx context.Context, videoID int64) (codecs []st
 //     DVDs (interlaced), which would show as comb-like stripes; it leaves
 //     the other pictures alone;
 //   - scale makes it at most MaxConvertHeight tall, and of even width and
-//     height, which H.264 needs (a 853x481 video would make it fail).
+//     height, which H.264 needs (a 853x481 video would make it fail). The
+//     colours go to the usual limited range (tv): ffmpeg 8 would keep the
+//     full one of some old videos (MJPEG), ffmpeg 6 changed it by itself.
 var encodeFilter = "yadif=deint=interlaced," +
-	"scale=-2:'min(" + strconv.Itoa(video.MaxConvertHeight) + ",trunc(ih/2)*2)'"
+	"scale=-2:'min(" + strconv.Itoa(video.MaxConvertHeight) + ",trunc(ih/2)*2)':out_range=tv"
 
 // convertArgs builds the ffmpeg command. The copy keeps the first picture
 // (V:0 leaves out cover images) and every sound track, in the same order,

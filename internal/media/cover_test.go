@@ -237,23 +237,30 @@ func TestCoverFailuresLeaveNothingBehind(t *testing.T) {
 // TestCoverWithoutAKeyFrameReadsEveryFrame: when no key frame follows
 // the moment, the cover is made again from every frame instead of failing.
 func TestCoverWithoutAKeyFrameReadsEveryFrame(t *testing.T) {
-	fx := newCoverFixture(t, "/videos", "a.mp4")
-	var calls [][]string
-	fx.c.run = func(ctx context.Context, program string, args ...string) ([]byte, error) {
-		calls = append(calls, args)
-		if slices.Contains(args, "-skip_frame") {
-			return fakeFFmpeg("", nil)(ctx, program, args...) // no key frame found
-		}
-		return fakeFFmpeg("jpeg", nil)(ctx, program, args...)
-	}
-	if err := fx.c.Handle(context.Background(), fx.id); err != nil {
-		t.Fatal(err)
-	}
-	if len(calls) != 2 || slices.Contains(calls[1], "-skip_frame") {
-		t.Errorf("ffmpeg runs %q, want key frames first, then every frame", calls)
-	}
-	if !fx.cover(t).Valid || len(fx.files(t)) != 1 {
-		t.Errorf("cover %+v, folder %q; want one cover", fx.cover(t), fx.files(t))
+	for name, noKeyFrame := range map[string]error{
+		"ffmpeg 6 writes nothing": nil,
+		"ffmpeg 8 fails":          errors.New("exit status 234"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			fx := newCoverFixture(t, "/videos", "a.mp4")
+			var calls [][]string
+			fx.c.run = func(ctx context.Context, program string, args ...string) ([]byte, error) {
+				calls = append(calls, args)
+				if slices.Contains(args, "-skip_frame") {
+					return fakeFFmpeg("", noKeyFrame)(ctx, program, args...)
+				}
+				return fakeFFmpeg("jpeg", nil)(ctx, program, args...)
+			}
+			if err := fx.c.Handle(context.Background(), fx.id); err != nil {
+				t.Fatal(err)
+			}
+			if len(calls) != 2 || slices.Contains(calls[1], "-skip_frame") {
+				t.Errorf("ffmpeg runs %q, want key frames first, then every frame", calls)
+			}
+			if !fx.cover(t).Valid || len(fx.files(t)) != 1 {
+				t.Errorf("cover %+v, folder %q; want one cover", fx.cover(t), fx.files(t))
+			}
+		})
 	}
 }
 
