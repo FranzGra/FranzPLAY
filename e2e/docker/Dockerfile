@@ -1,12 +1,13 @@
 # syntax=docker/dockerfile:1.10
 #
 # The browser checks in Docker: FranzPLAY built from this folder's code,
-# ffmpeg, and the Playwright image with the same version as package.json.
+# ffmpeg, and the Playwright image with the same version as package.json, on
+# the same Ubuntu as CI (resolute is 26.04, today's ubuntu-latest).
 # Built from the root of the repository (see run.sh):
 #
 #   docker build -f e2e/docker/Dockerfile -t franzplay-test-e2e:local .
 
-ARG PLAYWRIGHT_VERSION=1.56.1
+ARG PLAYWRIGHT_VERSION=1.66.1
 
 # --- 1. The web interface, as in the real image.
 FROM node:22-alpine AS web
@@ -29,7 +30,7 @@ RUN --mount=type=cache,id=franzplay-test-e2e-gomod,target=/go/pkg/mod \
     CGO_ENABLED=0 go build -trimpath -o /out/franzplay ./cmd/franzplay
 
 # --- 3. Playwright with Chromium, ffmpeg and the program.
-FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble
+FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-resolute
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg \
  && rm -rf /var/lib/apt/lists/*
