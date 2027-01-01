@@ -225,6 +225,18 @@
   scroll-snap-type: none;
 }
 
+/* A closed section does not draw its cards at all: folded to nothing, they
+   still cost Safari on iPhone as much as the open ones (see the list in
+   VideoRow.tsx). allow-discrete keeps them in sight until the folding
+   ends. */
+.root .list {
+  transition: display var(--duration-slow) allow-discrete;
+}
+
+.root[data-open="false"] .list {
+  display: none;
+}
+
 .all {
   display: block;
   height: 36px;

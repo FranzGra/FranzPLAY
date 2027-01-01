@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from "react";
-import { Children, useEffect, useId, useRef, useState } from "react";
+import { Children, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Icon, type IconName } from "../../components/Icon";
 import { useScrollEnds } from "../../lib/scrollEnds";
@@ -30,7 +30,7 @@ export function VideoRow({ title, icon, more, fold, children }: VideoRowProps) {
   const scroll = sections === "scroll";
   const list = useRef<HTMLUListElement>(null);
   const ends = useScrollEnds(list, open && scroll);
-  const columns = useColumns(list, !scroll);
+  const columns = useColumns(list, !scroll, open);
   const [all, setAll] = useState(false);
   const cards = Children.toArray(children);
   // Unknown columns (the grid not drawn yet) show every card.
@@ -103,7 +103,10 @@ export function VideoRow({ title, icon, more, fold, children }: VideoRowProps) {
           can open and close with a soft movement. */}
       <div className={styles.body} aria-hidden={!open} inert={!open}>
         <div className={styles.inner}>
-          <ul ref={list} className={`stagger ${styles.list}`} data-sections={sections}>
+          {/* No stagger here: the Home has up to sixty cards in its rows, and
+              sixty entrances at once crash Safari on iPhone. The cards come
+              in with their section. */}
+          <ul ref={list} className={styles.list} data-sections={sections}>
             {cut ? cards.slice(0, fits) : cards}
           </ul>
           {extra && (
@@ -131,15 +134,22 @@ function TitleIcon({ name }: { name: IconName }) {
 }
 
 // useColumns counts the cards that fit in a line of the grid, and keeps
-// counting while the window changes size. 0 means not known yet.
-function useColumns(list: RefObject<HTMLUListElement | null>, grid: boolean): number {
+// counting while the window changes size. 0 means not known yet. A closed
+// section draws no cards, so there is nothing to count: it counts as it
+// opens, before the browser paints, or every card would show for a moment.
+function useColumns(
+  list: RefObject<HTMLUListElement | null>,
+  grid: boolean,
+  open: boolean,
+): number {
   const [columns, setColumns] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = list.current;
     if (!grid || !el) {
       setColumns(0);
       return;
     }
+    if (!open) return;
     const count = () => {
       const tracks = getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean);
       // Without real measures (as in tests) the template is not a list
@@ -154,6 +164,6 @@ function useColumns(list: RefObject<HTMLUListElement | null>, grid: boolean): nu
     watch.observe(el);
     if (el.firstElementChild) watch.observe(el.firstElementChild);
     return () => watch.disconnect();
-  }, [list, grid]);
+  }, [list, grid, open]);
   return columns;
 }

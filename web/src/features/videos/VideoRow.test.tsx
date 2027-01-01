@@ -52,3 +52,11 @@ describe("VideoRow arrows", () => {
     expect(forward).toBeDisabled();
   });
 });
+
+// Sixty cards entering at once crashed Safari on iPhone, which opened the
+// Home again and again.
+describe("VideoRow cards", () => {
+  it("come in with their section, not one by one", () => {
+    expect(setup()).not.toHaveClass("stagger");
+  });
+});
