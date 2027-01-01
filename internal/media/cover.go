@@ -134,16 +134,19 @@ func (c *Coverer) Handle(ctx context.Context, videoID int64) (err error) {
 	// A frame picked by FranzPLAY is first looked for among the key frames
 	// only. Some videos have no key frame after the moment (a screen
 	// recording may have one only at the start): then every frame is read.
+	// With no key frame ffmpeg 6 ends well and writes nothing, ffmpeg 8 fails.
 	var info os.FileInfo
 	for _, keyOnly := range []bool{true, false} {
 		args := c.coverArgs(file, duration.Int64, choice, keyOnly, tmpName)
-		if _, err := c.run(ctx, c.ffmpeg, args...); err != nil {
-			return fmt.Errorf("cover of video %d: %w", videoID, err)
+		lastTry := !slices.Contains(args, "-skip_frame")
+		_, runErr := c.run(ctx, c.ffmpeg, args...)
+		if runErr != nil && (lastTry || ctx.Err() != nil) {
+			return fmt.Errorf("cover of video %d: %w", videoID, runErr)
 		}
 		if info, err = os.Stat(tmpName); err != nil {
 			return fmt.Errorf("cover of video %d: %w", videoID, err)
 		}
-		if info.Size() > 0 || !slices.Contains(args, "-skip_frame") {
+		if lastTry || (runErr == nil && info.Size() > 0) {
 			break
 		}
 	}
